@@ -47,7 +47,7 @@ class EventController extends Controller
     public function store(SaveEventRequest $request)
     {
         //To-do Later : use real logged user
-        $organizer = User::where('email', 'Sacha.Gruring@he-arc.ch')->first();
+        $organizer = User::where('email', 'sacha.gruring@he-arc.ch')->first();
 
         abort_if(
             $organizer === null,

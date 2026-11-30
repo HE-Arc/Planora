@@ -45,9 +45,5 @@
 @endsection
 
 @push('styles')
-
-@push('styles')
     <link rel="stylesheet" href="{{ asset('css/user.css') }}">
-@endpush
-
 @endpush
