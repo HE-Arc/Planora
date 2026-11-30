@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use PharIo\Manifest\Email;
+
 // use Illuminate\Support\Facades\Hash;
 // use Illuminate\Support\Facades\Auth;
 
@@ -12,8 +14,38 @@ class UserController extends Controller
 
     /**
      * Show the form for creating a new resource.
-     */    
-    public function register()
+     */   
+    public function emailForm()
+    {
+        return view('users.email');
+    }
+
+    public function checkEmail(Request $request)
+    {
+        $email = strtolower($request->input('email'));
+
+        if ($email == null || $email == "")
+        {
+            return redirect()->route('users.set');
+        }
+
+        $user = User::where('email', $email)->first();
+
+        // user exist
+        if ($user !== null)
+        {
+            return redirect()->route('users.login');
+        }
+
+        return redirect()->route('users.register');
+    }
+
+    public function loginForm()
+    {
+        return view('users.login');
+    }
+ 
+    public function registerForm()
     {
         return view('users.register');
     }

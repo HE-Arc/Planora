@@ -4,7 +4,10 @@
 
 @section('account')
     {{-- TODO PHP: display the signed-in account or connect the login link. --}}
+    <a href="/username">
     <button type="button" class="avatar" aria-label="Mon compte (bientôt disponible)" disabled>P</button>
+    </a>
+    
 @endsection
 
 @section('content')
