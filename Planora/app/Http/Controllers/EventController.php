@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class EventController extends Controller
 {
@@ -55,10 +56,15 @@ class EventController extends Controller
             "demo user not in database"
         );
 
-        $event = new Event($request->validated());
-        $event->organizer()->associate($organizer);
-        $event->status = 'open';
-        $event->save();
+        $event = DB::transaction(function () use ($request, $organizer) {
+            $event = new Event($request->safe()->except(['tags']));
+            $event->organizer()->associate($organizer);
+            $event->status = 'open';
+            $event->save();
+            $event->tags()->sync($request->validated('tags'));
+
+            return $event;
+        });
 
         return redirect()->route('events.show', $event)
             ->with('success','Event created successfully.');
@@ -80,7 +86,11 @@ class EventController extends Controller
      */
     public function update(SaveEventRequest $request, Event $event)
     {
-        $event->update($request->validated());
+        DB::transaction(function () use ($request, $event) {
+            $event->update($request->safe()->except(['tags']));
+            $event->tags()->sync($request->validated('tags'));
+        });
+
         return redirect()->route('events.show', $event)
             ->with('success','Event updated successfully');
     }

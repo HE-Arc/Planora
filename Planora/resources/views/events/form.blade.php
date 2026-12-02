@@ -76,9 +76,6 @@
             <section class="surface trip-fields" data-write aria-labelledby="trip-story-heading">
                 <div class="trip-section-heading"><h2 id="trip-story-heading">01 · Racontez l'évènement</h2><span>L’envie commence ici</span></div>
                 <label class="form-label" for="trip-title">Nom de l'évènement <span aria-hidden="true">*</span></label><input class="form-input" id="trip-title" name="title" required maxlength="255" placeholder="Une semaine au bord de l’océan" value="{{ old('title', $event->title) }}">
-                {{-- TODO PHP: supply all $locations and $tags choices from create/edit.
-                     Without these lists, only the event's current relations are available.
-                     Validate and save the selected tag associations when connecting persistence. --}}
                 <div class="trip-columns">
                     <div>
                         <label class="form-label" for="trip-location">Lieu <span aria-hidden="true">*</span></label>
@@ -93,7 +90,7 @@
                         <label class="form-label" for="trip-tags">Tags</label>
                         <select class="form-input" id="trip-tags" name="tags[]" multiple>
                             @foreach(($tags ?? $event->tags) as $tag)
-                                <option value="{{ $tag->id }}" @selected(in_array($tag->id, (array) old('tags', $event->tags->modelKeys())))>{{ $tag->name }}</option>
+                                <option value="{{ $tag->id }}" @selected(in_array($tag->id, (array) old('tags', session()->hasOldInput() ? [] : $event->tags->modelKeys())))>{{ $tag->name }}</option>
                             @endforeach
                         </select>
                     </div>

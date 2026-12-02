@@ -16,6 +16,14 @@ class SaveEventRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // An empty multi-select does not send a tags field.
+        if (! $this->has('tags')) {
+            $this->merge(['tags' => []]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -25,6 +33,8 @@ class SaveEventRequest extends FormRequest
     {
         return [
             'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'tags' => ['array'],
+            'tags.*' => ['bail', 'integer', 'distinct', 'exists:tags,id'], //bail = stop if one rule fails on element (goto next element)
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'price' => ['required', 'numeric', 'decimal:0,2', 'between:0,999999.99'],
