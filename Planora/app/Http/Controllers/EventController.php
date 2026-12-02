@@ -105,4 +105,23 @@ class EventController extends Controller
     {
         
     }
+
+    // public function register(Event $event, string $idUser)
+    public function register(Event $event)
+    {
+        // Récupérer le compte de démonstration
+        $user = User::where('email', 'Alexis.Flury@he-arc.ch')->first();
+        abort_if($user === null, 503, 'Demo user not found');
+
+        // Vérifier si l'utilisateur est déjà inscrit
+        //if ($event->participants()->where('users.id', $idUser)->exists()) {
+        if ($event->participants()->where('users.id', $user->id)->exists()) {
+            return back()->with('error', 'Already registered.');
+        }
+
+        // Ajouter l'inscription
+        $event->participants()->attach($user->id);
+
+        return back()->with('success', 'Registration successful!');
+    }
 }

@@ -41,8 +41,7 @@
             action="{{ $mode === 'create'
                 ? route('events.store')
                 : route('events.update', $event) }}"
-        @endif
-    >
+        @endif>
         @if ($mode !== 'view')
             @csrf
 
@@ -108,7 +107,9 @@
                      then calculate the remaining capacity. --}}
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="button" data-register>Ça me tente ! <span aria-hidden="true">↗</span></button><p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
+                <button class="button button-primary trip-full" type="submit" data-register form="event-registration">Ça me tente ! <span aria-hidden="true">↗</span></button>
+                <p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
+
                 <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>Votre compagnon de départ</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
                 {{-- TODO PHP: provide $createTripUrl once events.create renders the creation form. --}}
                 @if(!empty($createTripUrl))<a href="{{ $createTripUrl }}" class="button button-secondary trip-full">＋ Proposer mon évènement</a>@endif
@@ -126,6 +127,17 @@
         </aside>
         <p class="trip-feedback" data-feedback role="status" hidden></p>
     </form>
+
+    @if ($mode === "view")
+        <form 
+            id="event-registration" 
+            method="POST" 
+            action="{{ route('events.register', $event->id) }}" {{-- TODO PHP: --}}
+        >
+        @csrf
+        </form>
+    @endif
+
 </div>
 @endsection
 
@@ -164,7 +176,6 @@
             event.preventDefault();
         }
     });
-    page.querySelector('[data-register]').addEventListener('click', () => showFeedback('Aperçu uniquement : l’inscription à cet évènement reste à brancher.'));
     const imageContainer = page.querySelector('[data-gallery-image]');
     const illustration = imageContainer.innerHTML;
     // Local file selections remain previews and are never uploaded.
