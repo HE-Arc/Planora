@@ -1,0 +1,220 @@
+/* ========================================
+   PAGE COMPTE
+   ======================================== */
+
+.page-shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 70px 40px;
+}
+
+/* ========================================
+   TITRE
+   ======================================== */
+
+.page-shell h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.page-shell h2 {
+    margin: 60px 0 24px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* ========================================
+   TABLEAU
+   ======================================== */
+
+.page-shell table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+
+    border-radius: 16px;
+    overflow: hidden;
+
+    background: #ffffff;
+    border: 1px solid #e2e4e8;
+
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* En-tête */
+
+.page-shell thead {
+    background: #f5f6f8;
+}
+
+.page-shell th {
+    padding: 18px 24px;
+
+    color: #6b7280;
+    font-size: 0.75rem;
+    font-weight: 700;
+
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Cellules */
+
+.page-shell td {
+    padding: 20px 24px;
+
+    color: #171a21;
+    font-size: 0.95rem;
+
+    border-bottom: 1px solid #eeeeee;
+}
+
+.page-shell tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.page-shell tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.page-shell tbody tr:hover {
+    background: #f8f9fb;
+}
+
+/* Nom de l'événement */
+
+.page-shell td:first-child {
+    font-weight: 600;
+}
+
+/* Date */
+
+.page-shell td:last-child {
+    color: #626975;
+}
+
+/* ========================================
+   BOUTON DÉCONNEXION
+   ======================================== */
+
+.page-shell form {
+    margin-top: 32px;
+}
+
+.page-shell button {
+    padding: 13px 24px;
+
+    border: 0;
+    border-radius: 10px;
+
+    background: #ef4444;
+    color: #ffffff;
+
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow: 0 5px 15px rgba(239, 68, 68, 0.2);
+
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease,
+        box-shadow 0.2s ease;
+}
+
+.page-shell button:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+}
+
+.page-shell button:active {
+    transform: translateY(0);
+}
+
+/* ========================================
+   MODE SOMBRE
+   ======================================== */
+
+html[data-theme="dark"] .page-shell table {
+    background: #20232d;
+    border-color: #303441;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="dark"] .page-shell thead {
+    background: #292d38;
+}
+
+html[data-theme="dark"] .page-shell th {
+    color: #aeb4c0;
+    border-color: #353945;
+}
+
+html[data-theme="dark"] .page-shell td {
+    color: #f1f3f5;
+    border-color: #303441;
+}
+
+html[data-theme="dark"] .page-shell td:last-child {
+    color: #b7bdc9;
+}
+
+html[data-theme="dark"] .page-shell tbody tr:hover {
+    background: #282c36;
+}
+
+/* ========================================
+   MODE CLAIR
+   ======================================== */
+
+html[data-theme="light"] .page-shell table {
+    background: #ffffff;
+}
+
+html[data-theme="light"] .page-shell td {
+    color: #171a21;
+}
+
+/* ========================================
+   MOBILE
+   ======================================== */
+
+@media (max-width: 700px) {
+    .page-shell {
+        padding: 40px 20px;
+    }
+
+    .page-shell h1 {
+        font-size: 2rem;
+    }
+
+    .page-shell h2 {
+        margin-top: 40px;
+        font-size: 1.3rem;
+    }
+
+    .page-shell table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .page-shell th,
+    .page-shell td {
+        padding: 15px 18px;
+    }
+
+    .page-shell button {
+        width: 100%;
+    }
+}

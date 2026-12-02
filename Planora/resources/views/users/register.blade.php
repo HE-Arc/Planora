@@ -60,5 +60,5 @@
 @endsection
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/user.css') }}">
+    @vite('resources/css/user.css')
 @endpush

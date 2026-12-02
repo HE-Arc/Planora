@@ -17,5 +17,6 @@ Route::post('/login', [UserController::class, 'login'])->name('users.login');
 Route::get('/register', [UserController::class, 'registerForm'])->name('users.registerForm');
 Route::post('/register', [UserController::class, 'register'])->name('users.register');
 
-// Route::post('/logout', [AuthController::class, 'logout'])
-//     ->name('logout');
+Route::get('account', [UserController::class, 'account'])->name('users.account');
+
+Route::post('/logout', [UserController::class, 'logout'])->name('users.logout');

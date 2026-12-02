@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Event;
 use Illuminate\Http\Request;
 use PharIo\Manifest\Email;
 
@@ -67,6 +68,20 @@ class UserController extends Controller
 
         return view('users.register', [
             'email' => $email
+        ]);
+    }
+
+    public function account()
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return redirect()->route('users.set');
+        }
+
+        return view('users.account', [
+            'user' => $user,
+            'events' => Event::getEventRegistrateByUser($user->id)
         ]);
     }
 
@@ -149,6 +164,12 @@ class UserController extends Controller
                 ->withErrors(['password' => 'Les mots de passe ne correspondent pas.']);
         }
 
+        if (strlen($password) < 8)
+        {
+            return redirect()->route('users.registerForm', ['email' => $email])
+                ->withErrors(['password' => 'Le mots de passe doit contenir au moins 8 caractères.']);
+        }
+
         $user = new User([
             'email' => $email,
             'password' => password_hash($password, PASSWORD_DEFAULT),
@@ -168,12 +189,9 @@ class UserController extends Controller
      */
     public function logout()
     {
-        // Auth::logout();
+        Auth::logout();
 
-        // request()->session()->invalidate();
-        // request()->session()->regenerateToken();
-
-        // return redirect('/login');
+        return redirect()->route('events.index');
     }
 
     private function verifyEmail(?string $email) {

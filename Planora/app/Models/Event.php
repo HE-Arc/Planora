@@ -30,4 +30,11 @@ class Event extends Model
     {
         return $this->belongsToMany(User::class, 'registrations', 'event_id', 'user_id');
     }
+    
+    public static function getEventRegistrateByUser($userId)
+    {
+        return self::whereHas('participants', function ($query) use ($userId) {
+            $query->where('user_id', $userId);
+        })->get();
+    }
 }
