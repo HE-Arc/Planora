@@ -25,6 +25,12 @@
     </tbody>
 </table>
 
+@if ($role->name === 'organizer')
+    <a href="{{ route('events.dashboard') }}" class="organizer-link">
+        Accéder au tableau de bord organisateur
+    </a>
+@endif
+
 <form method="POST" action="{{ route('users.logout') }}">
     @csrf
     <button type="submit">Se déconnecter</button>

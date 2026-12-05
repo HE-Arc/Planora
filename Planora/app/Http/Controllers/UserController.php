@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Event;
+use App\Models\Role;
 use Illuminate\Http\Request;
 use PharIo\Manifest\Email;
 
@@ -81,6 +82,7 @@ class UserController extends Controller
 
         return view('users.account', [
             'user' => $user,
+            'role' => Role::find($user->role_id),
             'events' => Event::getEventRegistrateByUser($user->id)
         ]);
     }

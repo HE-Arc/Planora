@@ -7,6 +7,9 @@ use App\Models\Event;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Models\User;
+use App\Models\Role;
+
+use Illuminate\Support\Facades\Auth;
 
 class EventController extends Controller
 {
@@ -39,6 +42,27 @@ class EventController extends Controller
     {
         $events = \App\Models\Event::latest()->get();
         return view('home', ['events' => $events]);
+    }
+
+    public function eventsDashboard()
+    {
+        $events = \App\Models\Event::latest()->get();
+
+        $user = Auth::user();
+
+        if ($user === null) {
+            return view('home', ['events' => $events]);
+        }
+
+        $role = Role::find($user->role_id);
+        
+        if ($role->name !== 'organizer') {
+            return view('home', ['events' => $events]);
+        }
+
+        return view('events.dashboard', [
+            'events' => $events
+        ]);
     }
 
     /**
@@ -90,6 +114,24 @@ class EventController extends Controller
      */
     public function destroy(string $id)
     {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour supprimer un événement.'
+                ]);
+        }
+
+        $role = Role::find($user->role_id);
+        
+        if ($role->name !== 'organizer') {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour supprimer un événement.'
+                ]);
+        }
+
         $event = \App\Models\Event::find($id);
         $event->delete();
         return redirect()->route('events.index')

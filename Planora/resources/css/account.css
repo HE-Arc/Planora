@@ -186,6 +186,31 @@ html[data-theme="light"] .page-shell td {
 }
 
 /* ========================================
+   Lien
+   ======================================== */
+
+.organizer-link {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    background-color: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.organizer-link:hover {
+    background-color: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.organizer-link:active {
+    transform: translateY(0);
+}
+
+/* ========================================
    MOBILE
    ======================================== */
 
