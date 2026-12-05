@@ -107,7 +107,7 @@
                      then calculate the remaining capacity. --}}
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="submit" data-register form="event-registration">Ça me tente ! <span aria-hidden="true">↗</span></button>
+                <button class="button button-primary trip-full" type="submit" data-register form="event-registration">Ça me tente ! <span aria-hidden="true">↗</span></button>  {{-- TODO: text change if logined user is already regitered to this event --}}
                 <p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
 
                 <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>Votre compagnon de départ</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
