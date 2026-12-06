@@ -1,6 +1,6 @@
 @extends('layouts.planora')
 
-@section('title', 'Votre évènement — Planora')
+@section('title', 'Votre événement — Planora')
 
 @section('content')
 {{-- The controller supplies $event with its location, organizer and tags relations.
@@ -16,14 +16,20 @@
         ->filter(fn ($name) => $name !== '')->unique(fn ($name) => mb_strtolower($name))->implode(', ');
     $tagErrors = $errors->has('tags') || $errors->has('tags.*');
     $newTagErrors = $errors->has('new_tags') || $errors->has('new_tags.*');
+    $selectedLocationId = old('location_id', $event->location_id);
+    $selectedLocationId = is_scalar($selectedLocationId) ? (string) $selectedLocationId : '';
+    $newLocationName = old('new_location.name', '');
+    $newLocationName = is_string($newLocationName) ? $newLocationName : '';
+    $newLocationAddress = old('new_location.address', '');
+    $newLocationAddress = is_string($newLocationAddress) ? $newLocationAddress : '';
 @endphp
 <div class="trip-page" data-trip-page data-mode="{{ $mode }}">
     <div class="trip-topline">
         {{-- TODO PHP: provide $backUrl once the home/listing page is implemented. --}}
-        @if(!empty($backUrl))<a class="trip-back" href="{{ $backUrl }}">← Tous les évènements</a>@else<span class="trip-back">VOTRE PROCHAINE ESCALE</span>@endif
+        @if(!empty($backUrl))<a class="trip-back" href="{{ $backUrl }}">← Tous les événements</a>@else<span class="trip-back">DES MOMENTS À PARTAGER</span>@endif
     </div>
     <header class="trip-heading">
-        <div><p class="eyebrow" data-display="eyebrow">{{ $event->location?->name ?? 'Lieu à préciser' }} · {{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</p><h1 data-mode-title>{{ $mode === 'create' ? 'Et si vous donniez le départ ?' : ($event->title ?? 'Votre prochaine aventure') }}</h1><p class="trip-lead" data-mode-subtitle>{{ $mode === 'create' ? 'Quelques détails pour donner aux autres l’envie de vous suivre.' : ($mode === 'edit' ? 'Affinez les petits détails de votre prochaine escapade.' : 'Une parenthèse pour soi. Des souvenirs à plusieurs.') }}</p></div>
+        <div><p class="eyebrow" data-display="eyebrow">{{ $event->location?->name ?? 'Lieu à préciser' }} · {{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</p><h1 data-mode-title>{{ $mode === 'create' ? 'Et si on se retrouvait ?' : ($event->title ?? 'Votre prochain événement') }}</h1><p class="trip-lead" data-mode-subtitle>{{ $mode === 'create' ? 'Quelques détails pour donner envie de participer.' : ($mode === 'edit' ? 'Affinez les détails de votre événement.' : 'Une parenthèse pour soi. Des souvenirs à plusieurs.') }}</p></div>
         <span class="trip-status" data-read>{{ $event->status ?? 'Statut à confirmer' }}</span>
     </header>
     @if (session('success'))
@@ -34,7 +40,7 @@
 
     @if ($errors->any())
         <div class="trip-feedback" role="alert">
-            <p>Some fields must be corrected :</p>
+            <p>Certains champs doivent être corrigés :</p>
             <ul>
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -60,14 +66,14 @@
             @endif
         @endif
         <div class="trip-main">
-            <section class="trip-gallery" aria-label="Aperçu du évènement">
+            <section class="trip-gallery" aria-label="Aperçu de l’événement">
                 {{-- The gallery displays the event's single stored image URL. --}}
                 <div class="trip-gallery-image" data-gallery-image>
-                    <svg viewBox="0 0 800 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration d’un paysage côtier"><path fill="#cbded8" d="M0 0h800v440H0z"/><circle fill="#fff0cb" cx="585" cy="110" r="64"/><path fill="#9db7a1" d="M0 215q190-115 360 0t440-10v235H0z"/><path fill="#77a4a0" d="M0 275q210-40 450 20t350-15v160H0z"/><path fill="#decaa6" d="M0 292q170 5 370 130l430-55v73H0z"/><path fill="#4c817e" d="M0 350q140-18 300 90H0z"/><path fill="none" stroke="#edf2e5" stroke-width="3" opacity=".65" d="M115 284h130m210 36h110m55-29h95"/></svg>
+                    <svg viewBox="0 0 800 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration de paysage"><path fill="#cbded8" d="M0 0h800v440H0z"/><circle fill="#fff0cb" cx="585" cy="110" r="64"/><path fill="#9db7a1" d="M0 215q190-115 360 0t440-10v235H0z"/><path fill="#77a4a0" d="M0 275q210-40 450 20t350-15v160H0z"/><path fill="#decaa6" d="M0 292q170 5 370 130l430-55v73H0z"/><path fill="#4c817e" d="M0 350q140-18 300 90H0z"/><path fill="none" stroke="#edf2e5" stroke-width="3" opacity=".65" d="M115 284h130m210 36h110m55-29h95"/></svg>
                 </div>
                 <span class="trip-gallery-caption" data-display="location">{{ $event->location?->name ?? 'Lieu à préciser' }}</span>
                 <div class="trip-gallery-controls"><button type="button" data-gallery-prev aria-label="Photo précédente">←</button><span data-gallery-counter aria-live="polite">Illustration</span><button type="button" data-gallery-next aria-label="Photo suivante">→</button></div>
-                <span class="trip-gallery-label">L’ENVIE DE PRENDRE LE LARGE</span>
+                <span class="trip-gallery-label">UN MOMENT À PARTAGER</span>
             </section>
             <div class="trip-upload" data-write>
                 {{-- TODO PHP: implement validated image uploads and decide whether
@@ -78,25 +84,29 @@
             </div>
 
             <section class="trip-story" data-read>
-                <p class="eyebrow">L’ESPRIT DE L'ÉVÈNEMENT</p><h2>Du temps pour soi.<br><em>Des souvenirs à plusieurs.</em></h2>
-                <p class="trip-description" data-display="description">{{ $event->description ?? 'Le programme de cet évènement arrive bientôt.' }}</p>
-                <dl class="trip-facts"><div><dt>Âge minimum</dt><dd data-display="min_age">{{ isset($event->min_age) ? $event->min_age.' ans' : 'À préciser' }}</dd></div><div><dt>Le groupe</dt><dd data-display="max_participants">{{ isset($event->max_participants) ? $event->max_participants.' participants ' : 'À préciser' }}</dd></div><div><dt>Les tags</dt><dd data-display="tags">{{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</dd></div></dl>
+                <p class="eyebrow">L’ESPRIT DE L’ÉVÉNEMENT</p><h2>Du temps pour soi.<br><em>Des souvenirs à plusieurs.</em></h2>
+                <p class="trip-description" data-display="description">{{ $event->description ?? 'Le programme de cet événement arrive bientôt.' }}</p>
+                <dl class="trip-facts"><div><dt>Âge minimum</dt><dd data-display="min_age">{{ isset($event->min_age) ? $event->min_age.($event->min_age == 1 ? ' an' : ' ans') : 'À préciser' }}</dd></div><div><dt>Participants maximum</dt><dd data-display="max_participants">{{ isset($event->max_participants) ? $event->max_participants.($event->max_participants > 1 ? ' participants' : ' participant') : 'À préciser' }}</dd></div><div><dt>Les tags</dt><dd data-display="tags">{{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</dd></div></dl>
             </section>
             <section class="surface trip-fields" data-write aria-labelledby="trip-story-heading">
-                <div class="trip-section-heading"><h2 id="trip-story-heading">01 · Racontez l'évènement</h2><span>L’envie commence ici</span></div>
-                <label class="form-label" for="trip-title">Nom de l'évènement <span aria-hidden="true">*</span></label><input class="form-input" id="trip-title" name="title" required maxlength="255" placeholder="Une semaine au bord de l’océan" value="{{ old('title', $event->title) }}">
+                <div class="trip-section-heading"><h2 id="trip-story-heading">01 · Racontez l’événement</h2><span>L’envie commence ici</span></div>
+                <label class="form-label" for="trip-title">Titre de l’événement <span aria-hidden="true">*</span></label><input class="form-input" id="trip-title" name="title" required maxlength="255" placeholder="Une soirée jeux de société" value="{{ old('title', $event->title) }}">
                 <div class="trip-columns trip-location-tags">
                     <div>
                         <label class="form-label" for="trip-location">Lieu <span aria-hidden="true">*</span></label>
                         <div class="trip-select">
-                            <select class="form-input" id="trip-location" name="location_id" required>
+                            <select class="form-input" id="trip-location" name="location_id" required @if($errors->has('location_id')) aria-invalid="true" aria-describedby="trip-location-error" @endif>
                                 <option value="">Choisir un lieu</option>
                                 @foreach(($locations ?? collect([$event->location])->filter()) as $location)
-                                    <option value="{{ $location->id }}" @selected((string) old('location_id', $event->location_id) === (string) $location->id)>{{ $location->name }}</option>
+                                    <option value="{{ $location->id }}" @selected($selectedLocationId === (string) $location->id)>{{ $location->name }}</option>
                                 @endforeach
+                                @if($mode === 'create')
+                                    <option value="new" @selected($selectedLocationId === 'new')>＋ Ajouter un lieu…</option>
+                                @endif
                             </select>
                             <svg class="trip-select-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
                         </div>
+                        @error('location_id')<p class="trip-field-error" id="trip-location-error">{{ $message }}</p>@enderror
                     </div>
                     <fieldset class="trip-tags">
                         <legend class="form-label" id="trip-tags-label">Tags <span class="trip-tags-optional">Facultatif</span></legend>
@@ -136,30 +146,50 @@
                         </details>
                     </fieldset>
                 </div>
+                @if($mode === 'create')
+                    {{-- JavaScript collapses inactive fields; server validation also works without it. --}}
+                    <fieldset class="trip-new-location" data-new-location>
+                        <legend>Nouveau lieu</legend>
+                        <p class="trip-hint" id="trip-new-location-help">Choisissez « Ajouter un lieu… » pour utiliser ces informations. Le lieu sera créé à l’enregistrement de l’événement.</p>
+                        @error('new_location')<p class="trip-field-error">{{ $message }}</p>@enderror
+                        <div class="trip-columns">
+                            <div>
+                                <label class="form-label" for="trip-location-name">Nom du lieu <span aria-hidden="true">*</span></label>
+                                <input class="form-input" id="trip-location-name" name="new_location[name]" maxlength="255" value="{{ $newLocationName }}" placeholder="Ex. : Maison de quartier" aria-describedby="trip-new-location-help @error('new_location.name') trip-location-name-error @enderror" @if($errors->has('new_location.name')) aria-invalid="true" @endif>
+                                @error('new_location.name')<p class="trip-field-error" id="trip-location-name-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="form-label" for="trip-location-address">Adresse <span aria-hidden="true">*</span></label>
+                                <input class="form-input" id="trip-location-address" name="new_location[address]" maxlength="255" value="{{ $newLocationAddress }}" placeholder="Rue, numéro, code postal et ville" aria-describedby="trip-new-location-help @error('new_location.address') trip-location-address-error @enderror" @if($errors->has('new_location.address')) aria-invalid="true" @endif>
+                                @error('new_location.address')<p class="trip-field-error" id="trip-location-address-error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                    </fieldset>
+                @endif
                 <label class="form-label" for="trip-description">Votre idée, en quelques mots <span aria-hidden="true">*</span></label><textarea class="form-input" id="trip-description" name="description" rows="6" required placeholder="Le programme, les envies, ce que vous aimeriez partager…">{{ old('description', $event->description) }}</textarea><p class="trip-hint">Les champs marqués d’un * sont obligatoires.</p>
             </section>
         </div>
         <aside class="trip-sidebar">
             <section class="surface trip-booking" data-read aria-label="Informations et inscription">
-                <p class="eyebrow">VOTRE PLACE AU SOLEIL</p><p class="trip-price"><span data-display="price">{{ $event->price ?? '—' }}</span> € <small>/ personne</small></p><p class="trip-hint">Budget indicatif pour le séjour</p>
+                <p class="eyebrow">ENVIE DE PARTICIPER ?</p><p class="trip-price"><span data-display="price">{{ $event->price ?? '—' }}</span> € <small>/ personne</small></p><p class="trip-hint">Tarif par personne</p>
                 {{-- TODO PHP: define which registration statuses consume a place,
                      then calculate the remaining capacity. --}}
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="button" data-register>Ça me tente ! <span aria-hidden="true">↗</span></button><p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
-                <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>Votre compagnon de départ</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
+                <button class="button button-primary trip-full" type="button" data-register>Ça me tente ! <span aria-hidden="true">↗</span></button><p class="trip-hint trip-center">Un moment à partager, près de chez vous.</p>
+                <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>L’organisateur</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
                 {{-- TODO PHP: provide $createTripUrl once events.create renders the creation form. --}}
-                @if(!empty($createTripUrl))<a href="{{ $createTripUrl }}" class="button button-secondary trip-full">＋ Proposer mon évènement</a>@endif
+                @if(!empty($createTripUrl))<a href="{{ $createTripUrl }}" class="button button-secondary trip-full">＋ Proposer mon événement</a>@endif
             </section>
             <section class="surface trip-practical" data-write aria-labelledby="trip-practical-heading">
                 <h2 id="trip-practical-heading">02 · Les petits détails</h2>
                 <label class="form-label" for="trip-starts-at">Date et heure de début <span aria-hidden="true">*</span></label><input class="form-input" id="trip-starts-at" type="datetime-local" name="starts_at" required value="{{ old('starts_at', !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('Y-m-d\TH:i') : '') }}">
                 <label class="form-label" for="trip-ends-at">Date et heure de fin <span aria-hidden="true">*</span></label><input class="form-input" id="trip-ends-at" type="datetime-local" name="ends_at" required value="{{ old('ends_at', !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('Y-m-d\TH:i') : '') }}">
-                <div class="trip-columns"><div><label class="form-label" for="trip-capacity">Places <span aria-hidden="true">*</span></label><input class="form-input" id="trip-capacity" name="max_participants" type="number" min="1" step="1" required placeholder="6" value="{{ old('max_participants', $event->max_participants) }}"></div><div><label class="form-label" for="trip-price">Budget / pers. (€) <span aria-hidden="true">*</span></label><input class="form-input" id="trip-price" name="price" type="number" min="0" max="999999.99" step="0.01" required placeholder="480" value="{{ old('price', $event->price ?? 0) }}"></div></div>
+                <div class="trip-columns"><div><label class="form-label" for="trip-capacity">Nombre de places <span aria-hidden="true">*</span></label><input class="form-input" id="trip-capacity" name="max_participants" type="number" min="1" step="1" required placeholder="6" value="{{ old('max_participants', $event->max_participants) }}"></div><div><label class="form-label" for="trip-price">Tarif / personne (€) <span aria-hidden="true">*</span></label><input class="form-input" id="trip-price" name="price" type="number" min="0" max="999999.99" step="0.01" required placeholder="10" value="{{ old('price', $event->price ?? 0) }}"></div></div>
                 <label class="form-label" for="trip-age">Âge minimum <span aria-hidden="true">*</span></label><input class="form-input" id="trip-age" name="min_age" type="number" min="0" step="1" required placeholder="18" value="{{ old('min_age', $event->min_age ?? 0) }}">
                 <label class="form-label" for="trip-contact">Contact de l’organisateur</label><input class="form-input" id="trip-contact" type="email" readonly value="{{ $event->organizer?->email ?? '' }}" placeholder="Contact à préciser">
-                <button class="button button-primary trip-full" type="submit"><span data-submit-label>{{ $mode === 'create' ? 'Proposer l\'évènement' : 'Enregistrer les modifications' }}</span><span aria-hidden="true">↗</span></button>
-                <p class="trip-hint trip-center">Les petits détails font les beaux évènements.</p>
+                <button class="button button-primary trip-full" type="submit"><span data-submit-label>{{ $mode === 'create' ? 'Proposer l’événement' : 'Enregistrer les modifications' }}</span><span aria-hidden="true">↗</span></button>
+                <p class="trip-hint trip-center">Les petits détails font les beaux événements.</p>
             </section>
         </aside>
         <p class="trip-feedback" data-feedback role="status" hidden></p>
@@ -174,6 +204,12 @@
 .trip-select { position:relative; }
 .trip-select select { appearance:none; padding-right:44px; }
 .trip-select-arrow { position:absolute; right:14px; top:50%; width:18px; height:18px; transform:translateY(-50%); pointer-events:none; }
+.trip-new-location { min-width:0; margin:20px 0 0; padding:12px 16px 16px; border:1px solid var(--p-line); border-radius:12px; }
+.trip-new-location legend { padding:0 6px; font-size:13px; font-weight:600; }
+.trip-new-location > .trip-hint { margin-top:0; }
+.trip-field-error { margin:8px 0 0; color:var(--p-ink); font-size:12px; font-weight:600; }
+.trip-new-location .trip-columns > div { min-width:0; }
+@media (max-width:1000px) { .trip-new-location .trip-columns { grid-template-columns:1fr; gap:0; } }
 .trip-tags { min-width:0; margin:20px 0 0; padding:0; border:0; }
 .trip-tags legend { padding:0; margin:0 0 8px; }
 .trip-tags-optional { margin-left:8px; color:var(--p-muted); font-weight:400; }
@@ -227,6 +263,18 @@
     const feedback = page.querySelector('[data-feedback]');
     const showFeedback = text => { feedback.textContent = text; feedback.hidden = false; };
     form.querySelectorAll('input, select, textarea').forEach(field => { field.disabled = mode === 'view'; });
+    const newLocation = page.querySelector('[data-new-location]');
+    if (newLocation) {
+        const locationSelect = form.elements.location_id;
+        const syncLocationFields = () => {
+            const creatingLocation = locationSelect.value === 'new';
+            newLocation.hidden = !creatingLocation;
+            newLocation.disabled = !creatingLocation;
+            newLocation.querySelectorAll('input').forEach(input => { input.required = creatingLocation; });
+        };
+        locationSelect.addEventListener('change', syncLocationFields);
+        syncLocationFields();
+    }
     if (mode !== 'view') {
         const picker = page.querySelector('[data-tag-picker]');
         const pickerToggle = picker.querySelector('summary');
@@ -364,7 +412,7 @@
             event.preventDefault();
         }
     });
-    page.querySelector('[data-register]').addEventListener('click', () => showFeedback('Aperçu uniquement : l’inscription à cet évènement reste à brancher.'));
+    page.querySelector('[data-register]').addEventListener('click', () => showFeedback('L’inscription à cet événement n’est pas encore disponible.'));
     const imageContainer = page.querySelector('[data-gallery-image]');
     const illustration = imageContainer.innerHTML;
     // Local file selections remain previews and are never uploaded.
@@ -380,7 +428,7 @@
         if (photos.length) {
             const image = document.createElement('img');
             image.src = photos[photoIndex];
-            image.alt = `Photo ${photoIndex + 1} de l\'évènement`;
+            image.alt = `Photo ${photoIndex + 1} de l’événement`;
             imageContainer.replaceChildren(image);
         } else imageContainer.innerHTML = illustration;
         page.querySelector('[data-gallery-counter]').textContent = photos.length ? `${photoIndex + 1} / ${photos.length}` : 'Illustration';
@@ -393,7 +441,7 @@
         const selected = [...event.target.files].filter(file => ['image/jpeg', 'image/png'].includes(file.type));
         localPhotos = selected.map(file => URL.createObjectURL(file));
         photoIndex = 0;
-        page.querySelector('[data-photo-feedback]').textContent = selected.length ? `${selected.length} photo(s) en aperçu. Aucun fichier envoyé.` : 'Aucune photo JPG ou PNG sélectionnée.';
+        page.querySelector('[data-photo-feedback]').textContent = selected.length ? `${selected.length} photo${selected.length > 1 ? 's' : ''} en aperçu. Aucun fichier envoyé.` : 'Aucune photo JPG ou PNG sélectionnée.';
         syncGallery();
     });
     window.addEventListener('pagehide', () => localPhotos.forEach(url => URL.revokeObjectURL(url)));

@@ -7,7 +7,9 @@ use App\Models\Event;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class EventController extends Controller
@@ -37,10 +39,56 @@ class EventController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $events = \App\Models\Event::latest()->get();
-        return view('home', ['events' => $events]);
+        $validator = Validator::make($request->query(), [
+            'q' => ['nullable', 'string', 'max:200'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['bail', 'required', 'integer', 'distinct', 'exists:tags,id'],
+            'tag_match' => ['bail', 'nullable', 'string', 'in:all,any'],
+        ], [
+            'q.string' => 'La recherche doit être du texte.',
+            'q.max' => 'La recherche ne doit pas dépasser 200 caractères.',
+            'tags.array' => 'La sélection de tags est invalide.',
+            'tags.*.required' => 'Un tag sélectionné est invalide.',
+            'tags.*.integer' => 'Un tag sélectionné est invalide.',
+            'tags.*.distinct' => 'Chaque tag ne peut être sélectionné qu’une seule fois.',
+            'tags.*.exists' => 'Un tag n’est plus disponible. Choisissez un autre tag.',
+            'tag_match.string' => 'Le mode de recherche des tags est invalide.',
+            'tag_match.in' => 'Le mode de recherche des tags est invalide.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('events.index')->withErrors($validator);
+        }
+
+        $filters = $validator->validated();
+        $search = Str::squish($filters['q'] ?? '');
+        $tags = Tag::orderBy('name')->get(['id', 'name']);
+        $selectedTags = $tags->whereIn('id', $filters['tags'] ?? [])->values();
+        $tagMatch = $filters['tag_match'] ?? 'all';
+        $events = Event::with(['tags', 'location'])
+            ->when($selectedTags->isNotEmpty(), fn ($query) => $query->whereHas(
+                'tags',
+                fn ($tagsQuery) => $tagsQuery->whereIn('tags.id', $selectedTags->modelKeys()),
+                '>=',
+                $tagMatch === 'all' ? $selectedTags->count() : 1,
+            ))
+            ->latest()->get();
+
+        if ($search !== '') {
+            // Preserve accent-insensitive, literal substring search across database engines.
+            $normalize = fn (string $text): string => Str::lower(Str::transliterate(Str::squish($text), unknown: null));
+            $query = $normalize($search);
+            $events = $events->filter(fn (Event $event) => str_contains($normalize(implode(' ', [
+                $event->title,
+                $event->description,
+                $event->location?->name,
+                $event->tags->pluck('name')->join(' '),
+            ])), $query))->values();
+        }
+
+        return view('home', compact('events', 'tags', 'search', 'selectedTags', 'tagMatch'));
     }
 
     /**
@@ -58,7 +106,14 @@ class EventController extends Controller
         );
 
         $event = DB::transaction(function () use ($request, $organizer) {
-            $event = new Event($request->safe()->except(['tags', 'new_tags']));
+            $eventData = $request->safe()->except(['tags', 'new_tags', 'new_location']);
+
+            if ($eventData['location_id'] === 'new') {
+                $location = Location::create($request->validated('new_location'));
+                $eventData['location_id'] = $location->id;
+            }
+
+            $event = new Event($eventData);
             $event->organizer()->associate($organizer);
             $event->status = 'open';
             $event->save();
