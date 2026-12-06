@@ -16,6 +16,12 @@
         ->filter(fn ($name) => $name !== '')->unique(fn ($name) => mb_strtolower($name))->implode(', ');
     $tagErrors = $errors->has('tags') || $errors->has('tags.*');
     $newTagErrors = $errors->has('new_tags') || $errors->has('new_tags.*');
+    $selectedLocationId = old('location_id', $event->location_id);
+    $selectedLocationId = is_scalar($selectedLocationId) ? (string) $selectedLocationId : '';
+    $newLocationName = old('new_location.name', '');
+    $newLocationName = is_string($newLocationName) ? $newLocationName : '';
+    $newLocationAddress = old('new_location.address', '');
+    $newLocationAddress = is_string($newLocationAddress) ? $newLocationAddress : '';
 @endphp
 <div class="trip-page" data-trip-page data-mode="{{ $mode }}">
     <div class="trip-topline">
@@ -89,14 +95,18 @@
                     <div>
                         <label class="form-label" for="trip-location">Lieu <span aria-hidden="true">*</span></label>
                         <div class="trip-select">
-                            <select class="form-input" id="trip-location" name="location_id" required>
+                            <select class="form-input" id="trip-location" name="location_id" required @if($errors->has('location_id')) aria-invalid="true" aria-describedby="trip-location-error" @endif>
                                 <option value="">Choisir un lieu</option>
                                 @foreach(($locations ?? collect([$event->location])->filter()) as $location)
-                                    <option value="{{ $location->id }}" @selected((string) old('location_id', $event->location_id) === (string) $location->id)>{{ $location->name }}</option>
+                                    <option value="{{ $location->id }}" @selected($selectedLocationId === (string) $location->id)>{{ $location->name }}</option>
                                 @endforeach
+                                @if($mode === 'create')
+                                    <option value="new" @selected($selectedLocationId === 'new')>＋ Ajouter un lieu…</option>
+                                @endif
                             </select>
                             <svg class="trip-select-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
                         </div>
+                        @error('location_id')<p class="trip-field-error" id="trip-location-error">{{ $message }}</p>@enderror
                     </div>
                     <fieldset class="trip-tags">
                         <legend class="form-label" id="trip-tags-label">Tags <span class="trip-tags-optional">Facultatif</span></legend>
@@ -136,6 +146,26 @@
                         </details>
                     </fieldset>
                 </div>
+                @if($mode === 'create')
+                    {{-- JavaScript collapses inactive fields; server validation also works without it. --}}
+                    <fieldset class="trip-new-location" data-new-location>
+                        <legend>Nouveau lieu</legend>
+                        <p class="trip-hint" id="trip-new-location-help">Choisissez « Ajouter un lieu… » pour utiliser ces informations. Le lieu sera créé à l’enregistrement de l’événement.</p>
+                        @error('new_location')<p class="trip-field-error">{{ $message }}</p>@enderror
+                        <div class="trip-columns">
+                            <div>
+                                <label class="form-label" for="trip-location-name">Nom du lieu <span aria-hidden="true">*</span></label>
+                                <input class="form-input" id="trip-location-name" name="new_location[name]" maxlength="255" value="{{ $newLocationName }}" placeholder="Ex. : Maison de quartier" aria-describedby="trip-new-location-help @error('new_location.name') trip-location-name-error @enderror" @if($errors->has('new_location.name')) aria-invalid="true" @endif>
+                                @error('new_location.name')<p class="trip-field-error" id="trip-location-name-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="form-label" for="trip-location-address">Adresse <span aria-hidden="true">*</span></label>
+                                <input class="form-input" id="trip-location-address" name="new_location[address]" maxlength="255" value="{{ $newLocationAddress }}" placeholder="Rue, numéro, code postal et ville" aria-describedby="trip-new-location-help @error('new_location.address') trip-location-address-error @enderror" @if($errors->has('new_location.address')) aria-invalid="true" @endif>
+                                @error('new_location.address')<p class="trip-field-error" id="trip-location-address-error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                    </fieldset>
+                @endif
                 <label class="form-label" for="trip-description">Votre idée, en quelques mots <span aria-hidden="true">*</span></label><textarea class="form-input" id="trip-description" name="description" rows="6" required placeholder="Le programme, les envies, ce que vous aimeriez partager…">{{ old('description', $event->description) }}</textarea><p class="trip-hint">Les champs marqués d’un * sont obligatoires.</p>
             </section>
         </div>
@@ -174,6 +204,12 @@
 .trip-select { position:relative; }
 .trip-select select { appearance:none; padding-right:44px; }
 .trip-select-arrow { position:absolute; right:14px; top:50%; width:18px; height:18px; transform:translateY(-50%); pointer-events:none; }
+.trip-new-location { min-width:0; margin:20px 0 0; padding:12px 16px 16px; border:1px solid var(--p-line); border-radius:12px; }
+.trip-new-location legend { padding:0 6px; font-size:13px; font-weight:600; }
+.trip-new-location > .trip-hint { margin-top:0; }
+.trip-field-error { margin:8px 0 0; color:var(--p-ink); font-size:12px; font-weight:600; }
+.trip-new-location .trip-columns > div { min-width:0; }
+@media (max-width:1000px) { .trip-new-location .trip-columns { grid-template-columns:1fr; gap:0; } }
 .trip-tags { min-width:0; margin:20px 0 0; padding:0; border:0; }
 .trip-tags legend { padding:0; margin:0 0 8px; }
 .trip-tags-optional { margin-left:8px; color:var(--p-muted); font-weight:400; }
@@ -227,6 +263,18 @@
     const feedback = page.querySelector('[data-feedback]');
     const showFeedback = text => { feedback.textContent = text; feedback.hidden = false; };
     form.querySelectorAll('input, select, textarea').forEach(field => { field.disabled = mode === 'view'; });
+    const newLocation = page.querySelector('[data-new-location]');
+    if (newLocation) {
+        const locationSelect = form.elements.location_id;
+        const syncLocationFields = () => {
+            const creatingLocation = locationSelect.value === 'new';
+            newLocation.hidden = !creatingLocation;
+            newLocation.disabled = !creatingLocation;
+            newLocation.querySelectorAll('input').forEach(input => { input.required = creatingLocation; });
+        };
+        locationSelect.addEventListener('change', syncLocationFields);
+        syncLocationFields();
+    }
     if (mode !== 'view') {
         const picker = page.querySelector('[data-tag-picker]');
         const pickerToggle = picker.querySelector('summary');

@@ -58,7 +58,14 @@ class EventController extends Controller
         );
 
         $event = DB::transaction(function () use ($request, $organizer) {
-            $event = new Event($request->safe()->except(['tags', 'new_tags']));
+            $eventData = $request->safe()->except(['tags', 'new_tags', 'new_location']);
+
+            if ($eventData['location_id'] === 'new') {
+                $location = Location::create($request->validated('new_location'));
+                $eventData['location_id'] = $location->id;
+            }
+
+            $event = new Event($eventData);
             $event->organizer()->associate($organizer);
             $event->status = 'open';
             $event->save();

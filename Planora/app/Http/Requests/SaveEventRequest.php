@@ -60,8 +60,15 @@ class SaveEventRequest extends FormRequest
      */
     public function rules(): array
     {
+        $createsLocation = $this->isMethod('POST') && $this->input('location_id') === 'new';
+
         return [
-            'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'location_id' => $createsLocation
+                ? ['required', 'in:new']
+                : ['bail', 'required', 'integer', 'exists:locations,id'],
+            'new_location' => ['exclude_unless:location_id,new', 'required', 'array:name,address'],
+            'new_location.name' => ['exclude_unless:location_id,new', 'bail', 'required', 'string', 'max:255'],
+            'new_location.address' => ['exclude_unless:location_id,new', 'bail', 'required', 'string', 'max:255'],
             'tags' => ['array'],
             'tags.*' => ['bail', 'integer', 'distinct', 'exists:tags,id'], //bail = stop if one rule fails on element (goto next element)
             'new_tags' => ['array', 'max:10'],
@@ -79,6 +86,17 @@ class SaveEventRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'location_id.required' => 'Choisissez un lieu existant ou ajoutez un nouveau lieu.',
+            'location_id.integer' => 'Le lieu sélectionné est invalide.',
+            'location_id.exists' => 'Ce lieu n’est plus disponible. Choisissez un autre lieu.',
+            'new_location.required' => 'Indiquez le nom et l’adresse du nouveau lieu.',
+            'new_location.array' => 'Les informations du nouveau lieu sont invalides.',
+            'new_location.name.required' => 'Indiquez le nom du lieu.',
+            'new_location.name.string' => 'Le nom du lieu doit être du texte.',
+            'new_location.name.max' => 'Le nom du lieu ne doit pas dépasser 255 caractères.',
+            'new_location.address.required' => 'Indiquez l’adresse du lieu.',
+            'new_location.address.string' => 'L’adresse du lieu doit être du texte.',
+            'new_location.address.max' => 'L’adresse du lieu ne doit pas dépasser 255 caractères.',
             'new_tags.array' => 'La liste des nouveaux tags est invalide.',
             'new_tags.max' => 'Vous pouvez créer au maximum 10 nouveaux tags par événement.',
             'new_tags.*.required' => 'Chaque nouveau tag doit avoir un nom.',
