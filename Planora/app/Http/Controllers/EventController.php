@@ -122,6 +122,10 @@ class EventController extends Controller
             return back()->with('success', 'Registration cancelled!');
         }
 
+        if ($event->participants()->count() >= $event->max_participants) {
+            return back()->with('error', 'Event is full!');
+        }
+
         // registre to the event
         $event->participants()->attach($user->id);
 
