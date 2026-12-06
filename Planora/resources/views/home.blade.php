@@ -1,6 +1,6 @@
 @extends('layouts.planora')
 
-@section('title', 'Explorer les évènements — Planora')
+@section('title', 'Explorer les événements — Planora')
 
 @section('account')
     {{-- TODO PHP: display the signed-in account or connect the login link. --}}
@@ -11,9 +11,9 @@
 <div class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
         <div>
-            <p class="eyebrow">LE MONDE, À PLUSIEURS</p>
+            <p class="eyebrow">DES RENCONTRES PRÈS DE CHEZ VOUS</p>
             <h1 id="home-title">Votre prochaine histoire<br>commence <em>ici.</em></h1>
-            <p class="home-intro">Un coin du monde. Des personnes qui vous ressemblent.<br>Et cette petite envie de prendre le large.</p>
+            <p class="home-intro">Des activités près de chez vous. Des personnes à rencontrer.<br>Et de bons moments à partager.</p>
         </div>
         <div class="home-stamp" aria-hidden="true"><span>ORGANISONS </span><strong>↗</strong><span>ENSEMBLE</span></div>
     </section>
@@ -97,7 +97,7 @@
                 <div class="home-card-image">
                     
                     @if(!empty($event['image_url']))
-                        <img src="{{ $event->image_url }}" alt="{{ $event->title ?? 'Lieu de l\'évènement' }}" loading="lazy" width="600" height="460">
+                        <img src="{{ $event->image_url }}" alt="{{ $event->title ?? 'Lieu de l’événement' }}" loading="lazy" width="600" height="460">
                     @else
                         {{-- Decorative fallback illustration; replace with the event photo. --}}
                         <svg viewBox="0 0 300 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -143,9 +143,9 @@
         <div id="home-empty" class="home-empty" @if($events->isNotEmpty()) hidden @endif><h3>{{ $search !== '' || $selectedTags->isNotEmpty() ? 'Aucun événement ne correspond à votre recherche.' : 'Aucun événement pour le moment.' }}</h3><p>{{ $search !== '' || $selectedTags->isNotEmpty() ? 'Essayez un autre mot-clé, retirez un tag ou réinitialisez les filtres.' : 'Proposez une activité ou revenez découvrir les prochains événements.' }}</p></div>
     </section>
 
-    <aside class="home-create"><div><p class="eyebrow">ET SI ON SUIVAIT VOTRE ENVIE ?</p><h2>Le prochaine évènement, c’est peut-être le vôtre.</h2><p>Un évènement en tête ? Faites-en une aventure à partager.</p></div>
+    <aside class="home-create"><div><p class="eyebrow">ET SI ON SUIVAIT VOTRE ENVIE ?</p><h2>Le prochain événement, c’est peut-être le vôtre.</h2><p>Une soirée jeux, un atelier, une rencontre ? Proposez votre idée.</p></div>
         {{-- TODO PHP: add user rights. --}}
-        <a class="button button-primary" href="{{ route('events.create') }}">Proposer un événnement <span aria-hidden="true">＋</span></a>
+        <a class="button button-primary" href="{{ route('events.create') }}">Proposer un événement <span aria-hidden="true">＋</span></a>
     </aside>
 </div>
 @endsection
