@@ -56,8 +56,7 @@
             action="{{ $mode === 'create'
                 ? route('events.store')
                 : route('events.update', $event) }}"
-        @endif
-    >
+        @endif>
         @if ($mode !== 'view')
             @csrf
 
@@ -84,9 +83,9 @@
             </div>
 
             <section class="trip-story" data-read>
-                <p class="eyebrow">L’ESPRIT DE L’ÉVÉNEMENT</p><h2>Du temps pour soi.<br><em>Des souvenirs à plusieurs.</em></h2>
-                <p class="trip-description" data-display="description">{{ $event->description ?? 'Le programme de cet événement arrive bientôt.' }}</p>
-                <dl class="trip-facts"><div><dt>Âge minimum</dt><dd data-display="min_age">{{ isset($event->min_age) ? $event->min_age.($event->min_age == 1 ? ' an' : ' ans') : 'À préciser' }}</dd></div><div><dt>Participants maximum</dt><dd data-display="max_participants">{{ isset($event->max_participants) ? $event->max_participants.($event->max_participants > 1 ? ' participants' : ' participant') : 'À préciser' }}</dd></div><div><dt>Les tags</dt><dd data-display="tags">{{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</dd></div></dl>
+                <p class="eyebrow">L’ESPRIT DE L'ÉVÈNEMENT</p><h2>Du temps pour soi.<br><em>Des souvenirs à plusieurs.</em></h2>
+                <p class="trip-description" data-display="description">{{ $event->description ?? 'Le programme de cet évènement arrive bientôt.' }}</p>
+                <dl class="trip-facts"><div><dt>Âge minimum</dt><dd data-display="min_age">{{ isset($event->min_age) ? $event->min_age.($event->min_age == 1 ? ' an' : ' ans') : 'À préciser' }}</dd></div><div><dt>Le groupe</dt><dd data-display="max_participants">{{ isset($event->max_participants) ? $event->participants()->count().' inscrits sur '.$event->max_participants.' places ' : 'À préciser' }}</dd></div><div><dt>Les tags</dt><dd data-display="tags">{{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</dd></div></dl>
             </section>
             <section class="surface trip-fields" data-write aria-labelledby="trip-story-heading">
                 <div class="trip-section-heading"><h2 id="trip-story-heading">01 · Racontez l’événement</h2><span>L’envie commence ici</span></div>
@@ -176,7 +175,17 @@
                      then calculate the remaining capacity. --}}
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="button" data-register>Ça me tente ! <span aria-hidden="true">↗</span></button><p class="trip-hint trip-center">Un moment à partager, près de chez vous.</p>
+                <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && !$event->participants()->where('users.id', 1)->exists() ? 'disabled' : '' }} >  {{-- TODO: implement logined user instead of temporary test value --}}
+                    @if($event->participants()->where('users.id', 1)->exists())   {{-- TODO: implement logined user instead of temporary test value --}}
+                        Ce désinscrire.
+                    @elseif($event->participants()->count() >= $event->max_participants)
+                        Complet !
+                    @else
+                        Ça me tente ! <span aria-hidden="true">↗</span>
+                    @endif
+                </button>  {{-- TODO: text change if logined user is already regitered to this event --}}
+                <p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
+
                 <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>L’organisateur</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
                 {{-- TODO PHP: provide $createTripUrl once events.create renders the creation form. --}}
                 @if(!empty($createTripUrl))<a href="{{ $createTripUrl }}" class="button button-secondary trip-full">＋ Proposer mon événement</a>@endif
@@ -194,6 +203,17 @@
         </aside>
         <p class="trip-feedback" data-feedback role="status" hidden></p>
     </form>
+
+    @if ($mode === "view")
+        <form 
+            id="event-registration" 
+            method="POST" 
+            action="{{ route('events.register', $event->id) }}" {{-- TODO PHP: --}}
+        >
+        @csrf
+        </form>
+    @endif
+
 </div>
 @endsection
 
@@ -412,7 +432,6 @@
             event.preventDefault();
         }
     });
-    page.querySelector('[data-register]').addEventListener('click', () => showFeedback('L’inscription à cet événement n’est pas encore disponible.'));
     const imageContainer = page.querySelector('[data-gallery-image]');
     const illustration = imageContainer.innerHTML;
     // Local file selections remain previews and are never uploaded.

@@ -198,4 +198,30 @@ class EventController extends Controller
     {
         
     }
+
+    // public function register(Event $event, string $idUser)
+    public function register(Event $event)
+    {
+        // TODO: to change when login works
+        $user = User::where('email', 'Alexis.Flury@he-arc.ch')->first();
+        abort_if($user === null, 503, 'Demo user not found');
+
+        // Check if participant already registered for this event
+        //if ($event->participants()->where('users.id', $idUser)->exists()) {
+        if ($event->participants()->where('users.id', $user->id)->exists()) {
+            // delete the registration to the event
+            $event->participants()->detach($user->id);
+
+            return back()->with('success', 'Registration cancelled!');
+        }
+
+        if ($event->participants()->count() >= $event->max_participants) {
+            return back()->with('error', 'Event is full!');
+        }
+
+        // registre to the event
+        $event->participants()->attach($user->id);
+
+        return back()->with('success', 'Registration successful!');
+    }
 }
