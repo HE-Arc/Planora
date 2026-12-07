@@ -22,3 +22,6 @@ Route::get('account', [UserController::class, 'account'])->name('users.account')
 Route::post('/logout', [UserController::class, 'logout'])->name('users.logout');
 
 Route::get('/EventDashboard', [EventController::class, 'eventsDashboard'])->name('events.dashboard');
+// Route::post('/logout', [AuthController::class, 'logout'])
+//     ->name('logout');
+Route::post('/events/{event}/register', [EventController::class, 'register'])->name('events.register');
