@@ -3,19 +3,88 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Event;
+use App\Models\Role;
 use Illuminate\Http\Request;
-// use Illuminate\Support\Facades\Hash;
-// use Illuminate\Support\Facades\Auth;
+use PharIo\Manifest\Email;
+
+use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
 
     /**
      * Show the form for creating a new resource.
-     */    
-    public function register()
+     */   
+    public function emailForm()
     {
-        return view('users.register');
+        return view('users.email');
+    }
+
+    public function checkEmail(Request $request)
+    {
+        $email = strtolower($request->input('email'));
+
+        $error = $this->verifyEmail($email);
+
+        if ($error) {
+            return $error;
+        }
+
+        $user = User::where('email', $email)->first();
+
+        // user exist
+        if ($user !== null)
+        {
+            return redirect()->route('users.loginForm', ['email' => $email]);
+        }
+
+        return redirect()->route('users.registerForm', ['email' => $email]);
+    }
+
+    public function loginForm(Request $request)
+    {
+        $email = $request->query('email');
+
+        $error = $this->verifyEmail($email);
+
+        if ($error) {
+            return $error;
+        }
+
+        return view('users.login', [
+            'email' => $email
+        ]);
+    }
+ 
+    public function registerForm(Request $request)
+    {
+        $email = $request->query('email');
+
+        $error = $this->verifyEmail($email);
+
+        if ($error) {
+            return $error;
+        }
+
+        return view('users.register', [
+            'email' => $email
+        ]);
+    }
+
+    public function account()
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return redirect()->route('users.set');
+        }
+
+        return view('users.account', [
+            'user' => $user,
+            'role' => Role::find($user->role_id),
+            'events' => Event::getEventRegistrateByUser($user->id)
+        ]);
     }
 
     /**
@@ -40,20 +109,81 @@ class UserController extends Controller
     /**
      * 
      */
-    public function login(string $email, string $password)
+    public function login(Request $request)
     {
-        // $user = \App\Models\User::where('email',$email)->findOrFail();
-        // $hash = password_hash($password, PASSWORD_DEFAULT);
-        
-        // // for when creating
-        // // $user->password = Hash::make($password);
-        // // $user->save();
+        $email = $request->input('email');
+        $password = $request->input('password');
 
-        // if (Hash::check($password, $user->password)) {
-        //     return view('user.login', compact('user'));
-        // }
+        $error = $this->verifyEmail($email);
 
-        // return back()->withErrors(['email' => 'Email or password incorrect.', ]);
+        if ($error) {
+            return $error;
+        }
+
+        $user = User::where('email', $email)->first();
+
+        if ($user === null)
+        {
+            return redirect()->route('users.set')
+                ->withErrors(['email' => 'erreur : l\'utilisateur n\'exist pas !']);
+        }
+
+        if (password_verify($password, $user->password)) {
+            Auth::login($user);
+
+            return redirect()->route('events.index')
+                ->with('success','utilisateur connecté avec succès.');;
+        }
+
+        return redirect()->route('users.loginForm', ['email' => $email])
+            ->withErrors(['password' => 'Le mots de passe est incorrecte']);
+    }
+
+    public function register(Request $request)
+    {
+        $email = $request->input('email');
+        $password = $request->input('password');
+        $password2 = $request->input('password2');
+
+        $error = $this->verifyEmail($email);
+
+        if ($error) {
+            return $error;
+        }
+
+        $user = User::where('email', $email)->first();
+
+        // user exist
+        if ($user !== null)
+        {
+            return redirect()->route('users.set')
+                ->withErrors(['email' => 'erreur : l\'utilisateur exist déjà !']);
+        }
+
+        if ($password != $password2)
+        {
+            return redirect()->route('users.registerForm', ['email' => $email])
+                ->withErrors(['password' => 'Les mots de passe ne correspondent pas.']);
+        }
+
+        if (strlen($password) < 8)
+        {
+            return redirect()->route('users.registerForm', ['email' => $email])
+                ->withErrors(['password' => 'Le mots de passe doit contenir au moins 8 caractères.']);
+        }
+
+        $user = new User([
+            'email' => $email,
+            'password' => password_hash($password, PASSWORD_DEFAULT),
+            'role_id' => 2,
+        ]);
+
+        $user->save();
+
+        Auth::login($user);
+
+        return redirect()->route('events.index')
+            ->with('success','utilisateur enregistrer avec succès.');
     }
 
     /**
@@ -61,12 +191,20 @@ class UserController extends Controller
      */
     public function logout()
     {
-        // Auth::logout();
+        Auth::logout();
 
-        // request()->session()->invalidate();
-        // request()->session()->regenerateToken();
+        return redirect()->route('events.index');
+    }
 
-        // return redirect('/login');
+    private function verifyEmail(?string $email) {
+        if ($email == null || $email == "") {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'L’adresse email est obligatoire.'
+                ]);
+        }
+
+        return null;
     }
     
 }

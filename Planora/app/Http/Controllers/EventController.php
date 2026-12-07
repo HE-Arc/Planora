@@ -7,6 +7,9 @@ use App\Models\Event;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Models\User;
+use App\Models\Role;
+
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -91,13 +94,34 @@ class EventController extends Controller
         return view('home', compact('events', 'tags', 'search', 'selectedTags', 'tagMatch'));
     }
 
+    public function eventsDashboard()
+    {
+        $events = \App\Models\Event::latest()->get();
+
+        $user = Auth::user();
+
+        if ($user === null) {
+            return view('home', ['events' => $events]);
+        }
+
+        $role = Role::find($user->role_id);
+        
+        if ($role->name !== 'organizer') {
+            return view('home', ['events' => $events]);
+        }
+
+        return view('events.dashboard', [
+            'events' => $events
+        ]);
+    }
+
     /**
      * Create a new event.
      */
     public function store(SaveEventRequest $request)
     {
         //To-do Later : use real logged user
-        $organizer = User::where('email', 'Sacha.Gruring@he-arc.ch')->first();
+        $organizer = User::where('email', 'sacha.gruring@he-arc.ch')->first();
 
         abort_if(
             $organizer === null,
@@ -183,6 +207,24 @@ class EventController extends Controller
      */
     public function destroy(string $id)
     {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour supprimer un événement.'
+                ]);
+        }
+
+        $role = Role::find($user->role_id);
+        
+        if ($role->name !== 'organizer') {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour supprimer un événement.'
+                ]);
+        }
+
         $event = \App\Models\Event::find($id);
         $event->delete();
         return redirect()->route('events.index')

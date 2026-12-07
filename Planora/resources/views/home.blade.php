@@ -3,8 +3,10 @@
 @section('title', 'Explorer les événements — Planora')
 
 @section('account')
-    {{-- TODO PHP: display the signed-in account or connect the login link. --}}
-    <button type="button" class="avatar" aria-label="Mon compte (bientôt disponible)" disabled>P</button>
+    <a href="/account">
+    <button type="button" class="avatar" aria-label="Mon compte (bientôt disponible)">P</button>
+    </a>
+    
 @endsection
 
 @section('content')
