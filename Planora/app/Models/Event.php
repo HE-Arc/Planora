@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Enums\EventStatus;
 
 class Event extends Model
 {
     //    
     protected $fillable = [
-        'organizer_id', 'location_id', 'title', 'description', 'price', 'max_participants', 'min_age', 'status', 'starts_at', 'ends_at', 'image_url'
+        'organizer_id', 'location_id', 'title', 'description', 'price', 'max_participants', 'min_age', 'status', 'starts_at', 'ends_at', 'image_url', 'contact_email'
     ];
 
     public function location()
@@ -30,6 +31,27 @@ class Event extends Model
     public function participants()
     {
         return $this->belongsToMany(User::class, 'registrations', 'event_id', 'user_id');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(EventImage::class)->orderBy('id');
+    }
+
+    public function imageUrls(): array
+    {
+        $urls = $this->image_url ? [$this->image_url] : [];
+
+        foreach ($this->images as $image) {
+            $urls[] = asset('storage/'.$image->path);
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    public function coverImageUrl(): ?string
+    {
+        return $this->imageUrls()[0] ?? null;
     }
     
     protected function casts(): array

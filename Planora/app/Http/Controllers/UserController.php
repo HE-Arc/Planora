@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use PharIo\Manifest\Email;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -85,6 +86,51 @@ class UserController extends Controller
             'role' => Role::find($user->role_id),
             'events' => Event::getEventRegistrateByUser($user->id)
         ]);
+    }
+
+    public function updatePhoto(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return redirect()->route('users.set');
+        }
+
+        $request->validate([
+            'profile_photo' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'profile_photo.required' => 'Choisissez une photo.',
+            'profile_photo.image' => 'Le fichier doit être une image.',
+            'profile_photo.mimes' => 'Formats acceptés : JPG et PNG.',
+            'profile_photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
+            'profile_photo.uploaded' => 'L’envoi de la photo a échoué.',
+        ]);
+
+        $path = $request->file('profile_photo')->store('profile-photos', 'public');
+
+        if ($path === false) {
+            return back()->withErrors([
+                'profile_photo' => 'Impossible d’enregistrer la photo. Réessayez.',
+            ]);
+        }
+
+        $disk = Storage::disk('public');
+        $previousPath = $user->profile_photo_path;
+
+        try {
+            $user->profile_photo_path = $path;
+            $user->saveOrFail();
+        } catch (\Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
+
+        if ($previousPath) {
+            $disk->delete($previousPath);
+        }
+
+        return redirect()->route('users.account')
+            ->with('success', 'Votre photo de profil a été mise à jour.');
     }
 
     /**

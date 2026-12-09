@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Event;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -13,8 +14,17 @@ class SaveEventRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        //To-do later once authentication system is working
-        return true;
+        $user = $this->user();
+
+        if ($user?->role?->name !== 'organizer') {
+            return false;
+        }
+
+        $event = $this->route('event');
+
+        return $event === null || (
+            $event instanceof Event && (int) $event->organizer_id === (int) $user->id
+        );
     }
 
     protected function prepareForValidation(): void
@@ -78,6 +88,9 @@ class SaveEventRequest extends FormRequest
             'price' => ['required', 'numeric', 'decimal:0,2', 'between:0,999999.99'],
             'max_participants' => ['required', 'integer', 'min:1'],
             'min_age' => ['required', 'integer', 'min:0'],
+            'contact_email' => ['bail', 'nullable', 'string', 'email', 'max:255'],
+            'photos' => ['sometimes', 'array', 'max:10'],
+            'photos.*' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
         ];
@@ -102,6 +115,16 @@ class SaveEventRequest extends FormRequest
             'new_tags.*.required' => 'Chaque nouveau tag doit avoir un nom.',
             'new_tags.*.string' => 'Chaque nouveau tag doit avoir un nom valide.',
             'new_tags.*.max' => 'Chaque nouveau tag doit contenir au maximum 50 caractères.',
+            'contact_email.string' => 'L’adresse de contact doit être du texte.',
+            'contact_email.email' => 'Indiquez une adresse e-mail valide.',
+            'contact_email.max' => 'L’adresse de contact ne doit pas dépasser 255 caractères.',
+            'photos.array' => 'La sélection de photos est invalide.',
+            'photos.max' => 'Vous pouvez ajouter au maximum 10 photos à la fois.',
+            'photos.*.required' => 'Choisissez une photo valide.',
+            'photos.*.image' => 'Chaque fichier doit être une image.',
+            'photos.*.mimes' => 'Les photos doivent être au format JPG ou PNG.',
+            'photos.*.max' => 'Chaque photo doit faire au maximum 2 Mo.',
+            'photos.*.uploaded' => 'L’envoi d’une photo a échoué. Sélectionnez-la à nouveau.',
         ];
     }
 }

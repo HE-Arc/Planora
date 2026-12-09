@@ -12,8 +12,10 @@ use App\Models\Role;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 use App\Enums\EventStatus;
 
@@ -23,7 +25,7 @@ class EventController extends Controller
      * Display the specified event.
      */
     public function show(Event $event) {
-        $event->load(['location', 'organizer', 'tags']);
+        $event->load(['location', 'organizer', 'tags', 'images']);
         $user = Auth::user();
         
         return view('events.form', [
@@ -44,7 +46,7 @@ class EventController extends Controller
                 ]);
         }
         $role = Role::find($user->role_id);
-        if ($role->name !== 'organizer') {
+        if ($role?->name !== 'organizer') {
             return redirect()->route('users.set')
                 ->withErrors([
                     'email' => 'Vous n’avez pas les droits pour créer un événement.'
@@ -91,7 +93,7 @@ class EventController extends Controller
         $tags = Tag::orderBy('name')->get(['id', 'name']);
         $selectedTags = $tags->whereIn('id', $filters['tags'] ?? [])->values();
         $tagMatch = $filters['tag_match'] ?? 'all';
-        $events = Event::with(['tags', 'location'])
+        $events = Event::with(['tags', 'location', 'images'])
             ->when($selectedTags->isNotEmpty(), fn ($query) => $query->whereHas(
                 'tags',
                 fn ($tagsQuery) => $tagsQuery->whereIn('tags.id', $selectedTags->modelKeys()),
@@ -141,7 +143,6 @@ class EventController extends Controller
      */
     public function store(SaveEventRequest $request)
     {
-        //To-do Later : use real logged user
         if(Auth::user() === null){
             return redirect()->route('users.set');
         }
@@ -154,29 +155,37 @@ class EventController extends Controller
             "demo user not in database"
         );
 
-        $event = DB::transaction(function () use ($request, $organizer) {
-            $eventData = $request->safe()->except(['tags', 'new_tags', 'new_location']);
+        $storedPaths = [];
 
-            if ($eventData['location_id'] === 'new') {
-                $location = Location::create($request->validated('new_location'));
-                $eventData['location_id'] = $location->id;
-            }
+        try {
+            $event = DB::transaction(function () use ($request, $organizer, &$storedPaths) {
+                $eventData = $request->safe()->except(['tags', 'new_tags', 'new_location', 'photos']);
 
-            $event = new Event($eventData);
-            $event->organizer()->associate($organizer);
-            $event->status = 'open';
-            $event->save();
-            $this->syncTags($event, $request);
+                if ($eventData['location_id'] === 'new') {
+                    $location = Location::create($request->validated('new_location'));
+                    $eventData['location_id'] = $location->id;
+                }
 
-            return $event;
-        });
+                $event = new Event($eventData);
+                $event->organizer()->associate($organizer);
+                $event->status = 'open';
+                $event->save();
+                $this->syncTags($event, $request);
+                $this->storeImages($event, $request, $storedPaths);
+
+                return $event;
+            });
+        } catch (\Throwable $exception) {
+            // Database rollbacks do not remove uploaded files.
+            $this->deleteStoredImages($storedPaths);
+            throw $exception;
+        }
 
         return redirect()->route('events.show', $event)
             ->with('success','Event created successfully.');
     }
 
     public function edit(Event $event) {
-        $event->load(['location', 'organizer', 'tags']);
         $user = Auth::user();
         if ($user === null) {
             return redirect()->route('users.set')
@@ -185,13 +194,15 @@ class EventController extends Controller
                 ]);
         }
         $role = Role::find($user->role_id);
-        if ($role->name !== 'organizer') {
+        if ($role?->name !== 'organizer') {
             return redirect()->route('users.set')
                 ->withErrors([
                     'email' => 'Vous n’avez pas les droits pour créer un événement.'
                 ]);
         }
-        
+        abort_unless((int) $event->organizer_id === (int) $user->id, 403);
+        $event->load(['location', 'organizer', 'tags', 'images']);
+
         return view('events.form', [
             'mode' => 'edit',
             'event' => $event,
@@ -206,13 +217,53 @@ class EventController extends Controller
      */
     public function update(SaveEventRequest $request, Event $event)
     {
-        DB::transaction(function () use ($request, $event) {
-            $event->update($request->safe()->except(['tags', 'new_tags']));
-            $this->syncTags($event, $request);
-        });
+        $storedPaths = [];
+
+        try {
+            DB::transaction(function () use ($request, $event, &$storedPaths) {
+                $event->update($request->safe()->except(['tags', 'new_tags', 'new_location', 'photos']));
+                $this->syncTags($event, $request);
+                $this->storeImages($event, $request, $storedPaths);
+            });
+        } catch (\Throwable $exception) {
+            $this->deleteStoredImages($storedPaths);
+            throw $exception;
+        }
 
         return redirect()->route('events.show', $event)
             ->with('success','Event updated successfully');
+    }
+
+    private function storeImages(Event $event, SaveEventRequest $request, array &$storedPaths): void
+    {
+        foreach ($request->file('photos', []) as $index => $file) {
+            $path = $file->store('events/'.$event->id, 'public');
+
+            if ($path === false) {
+                throw ValidationException::withMessages([
+                    'photos.'.$index => 'Impossible d’enregistrer cette photo. Réessayez.',
+                ]);
+            }
+
+            $storedPaths[] = $path;
+            $event->images()->create(['path' => $path]);
+        }
+    }
+
+    private function deleteStoredImages(array $paths): void
+    {
+        if ($paths === []) {
+            return;
+        }
+
+        try {
+            if (! Storage::disk('public')->delete($paths)) {
+                report(new \RuntimeException('Some event image files could not be deleted.'));
+            }
+        } catch (\Throwable $exception) {
+            // Keep a cleanup failure from hiding the original database error.
+            report($exception);
+        }
     }
 
     private function syncTags(Event $event, SaveEventRequest $request): void
@@ -245,7 +296,7 @@ class EventController extends Controller
     /**
      * Remove the specified event.
      */
-    public function destroy(string $id)
+    public function destroy(Event $event)
     {
         $user = Auth::user();
 
@@ -258,15 +309,17 @@ class EventController extends Controller
 
         $role = Role::find($user->role_id);
         
-        if ($role->name !== 'organizer') {
+        if ($role?->name !== 'organizer') {
             return redirect()->route('users.set')
                 ->withErrors([
                     'email' => 'Vous n’avez pas les droits pour supprimer un événement.'
                 ]);
         }
 
-        $event = \App\Models\Event::find($id);
-        $event->delete();
+        abort_unless((int) $event->organizer_id === (int) $user->id, 403);
+        $paths = $event->images()->pluck('path')->all();
+        abort_unless($event->deleteOrFail(), 500, 'Impossible de supprimer cet événement.');
+        $this->deleteStoredImages($paths);
         return redirect()->route('events.index')
             ->with('success','Event deleted successfully');
     }

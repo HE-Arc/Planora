@@ -18,6 +18,8 @@ Route::get('/register', [UserController::class, 'registerForm'])->name('users.re
 Route::post('/register', [UserController::class, 'register'])->name('users.register');
 
 Route::get('account', [UserController::class, 'account'])->name('users.account');
+Route::post('/account/photo', [UserController::class, 'updatePhoto'])
+    ->name('users.photo.update');
 
 Route::post('/logout', [UserController::class, 'logout'])->name('users.logout');
 
