@@ -2,6 +2,7 @@
 
 use App\Models\Event;
 use App\Models\Location;
+use App\Models\Role;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -23,7 +24,9 @@ beforeEach(function () {
     $this->organizer = User::create([
         'email' => 'Sacha.Gruring@he-arc.ch',
         'password' => 'test-password',
+        'role_id' => Role::create(['name' => 'organizer'])->id,
     ]);
+    $this->actingAs($this->organizer);
     $this->location = Location::create(['name' => 'Existing venue', 'address' => 'Existing address']);
     $this->tag = Tag::create(['name' => 'Music']);
     $this->eventData = [
