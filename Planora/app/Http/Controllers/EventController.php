@@ -177,12 +177,27 @@ class EventController extends Controller
 
     public function edit(Event $event) {
         $event->load(['location', 'organizer', 'tags']);
+        $user = Auth::user();
+        if ($user === null) {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour créer un événement.'
+                ]);
+        }
+        $role = Role::find($user->role_id);
+        if ($role->name !== 'organizer') {
+            return redirect()->route('users.set')
+                ->withErrors([
+                    'email' => 'Vous n’avez pas les droits pour créer un événement.'
+                ]);
+        }
         
         return view('events.form', [
             'mode' => 'edit',
             'event' => $event,
             'locations' => Location::orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
+            'user' => $user,
         ]);
     }
 
