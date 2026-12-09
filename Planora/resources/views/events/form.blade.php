@@ -30,7 +30,7 @@
     </div>
     <header class="trip-heading">
         <div><p class="eyebrow" data-display="eyebrow">{{ $event->location?->name ?? 'Lieu à préciser' }} · {{ $event->tags->pluck('name')->join(', ') ?: 'Aucun tag' }}</p><h1 data-mode-title>{{ $mode === 'create' ? 'Et si on se retrouvait ?' : ($event->title ?? 'Votre prochain événement') }}</h1><p class="trip-lead" data-mode-subtitle>{{ $mode === 'create' ? 'Quelques détails pour donner envie de participer.' : ($mode === 'edit' ? 'Affinez les détails de votre événement.' : 'Une parenthèse pour soi. Des souvenirs à plusieurs.') }}</p></div>
-        <span class="trip-status" data-read>{{ $event->status ?? 'Statut à confirmer' }}</span>
+        <span class="trip-status" data-read>{{ $event->status() ?? 'Statut à confirmer' }}</span>
     </header>
     @if (session('success'))
         <p class="trip-feedback" role="status">
@@ -173,7 +173,7 @@
                 <p class="eyebrow">ENVIE DE PARTICIPER ?</p><p class="trip-price"><span data-display="price">{{ $event->price ?? '—' }}</span> € <small>/ personne</small></p><p class="trip-hint">Tarif par personne</p>
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && !$event->participants()->where('users.id', $user->id)->exists() ? 'disabled' : '' }} >
+                <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && $user!=null && !$event->participants()->where('users.id', $user->id)->exists() ? 'disabled' : '' }} >
                     @if($user == null)
                         Veuillez-vous connecter
                     @elseif($event->participants()->where('users.id', $user->id)->exists())

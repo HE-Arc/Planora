@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Enums\EventStatus;
 
 class Event extends Model
 {
@@ -31,6 +32,18 @@ class Event extends Model
         return $this->belongsToMany(User::class, 'registrations', 'event_id', 'user_id');
     }
     
+    protected function casts(): array
+    {
+        return [
+            'status' => EventStatus::class,
+        ];
+    }
+
+    public function status(): ?string
+    {
+        return $this->status?->value;
+    }
+
     public static function getEventRegistrateByUser($userId)
     {
         return self::whereHas('participants', function ($query) use ($userId) {

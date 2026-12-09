@@ -4,6 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+use App\Enums\EventStatus;
+
 return new class extends Migration
 {
     /**
@@ -52,7 +54,7 @@ return new class extends Migration
             $table->decimal('price', 8, 2);
             $table->integer('max_participants');
             $table->integer('min_age');
-            $table->enum('status', ['open', 'completed', 'finished']);
+            $table->enum('status', array_column(EventStatus::cases(), 'value'));
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
             $table->string('image_url')->nullable();

@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
+use App\Enums\EventStatus;
+
 class EventController extends Controller
 {
     /**
@@ -42,7 +44,6 @@ class EventController extends Controller
                 ]);
         }
         $role = Role::find($user->role_id);
-
         if ($role->name !== 'organizer') {
             return redirect()->route('users.set')
                 ->withErrors([
@@ -55,6 +56,7 @@ class EventController extends Controller
             'event' => new Event(),
             'locations' => Location::orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
+            'status' => EventStatus::OPEN,
             'user' => $user,
         ]);
     }
@@ -140,7 +142,11 @@ class EventController extends Controller
     public function store(SaveEventRequest $request)
     {
         //To-do Later : use real logged user
-        $organizer = User::where('email', 'sacha.gruring@he-arc.ch')->first();
+        if(Auth::user() === null){
+            return redirect()->route('users.set');
+        }
+
+        $organizer = User::where('id', Auth::user()->id)->first();
 
         abort_if(
             $organizer === null,
@@ -250,30 +256,26 @@ class EventController extends Controller
             ->with('success','Event deleted successfully');
     }
 
-    public function publish()
-    {
-
-    }
-
-    public function search()
-    {
-        
-    }
-
     public function register(Event $event)
     {
         if(Auth::user() === null){
-            return redirect()->route('users.set');
+            return redirect()->route('users.set')->withErrors([
+                    'email' => 'Vous avez besoin d\'être connecté pour vous inscrire.'
+                ]);
         }
 
         $user = User::where('id', Auth::user()->id)->first();
-        abort_if($user === null, 503, 'Demo user not found');
+        abort_if($user === null, 503, 'user not found');
 
         // Check if participant already registered for this event
         if ($event->participants()->where('users.id', $user->id)->exists()) {
             // delete the registration to the event
             $event->participants()->detach($user->id);
-
+            if($event->participants()->count() < $event->max_participants){
+                $event->update([
+                    'status' => EventStatus::OPEN,
+                ]);
+            }
             return back()->with('success', 'Registration cancelled!');
         }
 
@@ -283,6 +285,11 @@ class EventController extends Controller
 
         // registre to the event
         $event->participants()->attach($user->id);
+        if($event->participants()->count() >= $event->max_participants){
+            $event->update([
+                'status' => EventStatus::COMPLETED,
+            ]);
+        }
 
         return back()->with('success', 'Registration successful!');
     }
