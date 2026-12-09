@@ -1,3 +1,20 @@
+#profile-photo::file-selector-button {
+    min-height: 44px;
+    margin-right: 16px;
+    padding: 10px 16px;
+    border: 1px solid var(--p-line);
+    border-radius: 8px;
+    background: var(--p-soft);
+    color: var(--p-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#profile-photo::file-selector-button:hover {
+    border-color: var(--p-accent);
+}
+
 /* ========================================
    PAGE COMPTE
    ======================================== */
@@ -108,7 +125,7 @@
     margin-top: 32px;
 }
 
-.page-shell button {
+.logout-form button {
     padding: 13px 24px;
 
     border: 0;
@@ -131,13 +148,13 @@
         box-shadow 0.2s ease;
 }
 
-.page-shell button:hover {
+.logout-form button:hover {
     background: #dc2626;
     transform: translateY(-1px);
     box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
 }
 
-.page-shell button:active {
+.logout-form button:active {
     transform: translateY(0);
 }
 
