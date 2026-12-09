@@ -171,19 +171,19 @@
         <aside class="trip-sidebar">
             <section class="surface trip-booking" data-read aria-label="Informations et inscription">
                 <p class="eyebrow">ENVIE DE PARTICIPER ?</p><p class="trip-price"><span data-display="price">{{ $event->price ?? '—' }}</span> € <small>/ personne</small></p><p class="trip-hint">Tarif par personne</p>
-                {{-- TODO PHP: define which registration statuses consume a place,
-                     then calculate the remaining capacity. --}}
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
                 {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
-                <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && !$event->participants()->where('users.id', 1)->exists() ? 'disabled' : '' }} >  {{-- TODO: implement logined user instead of temporary test value --}}
-                    @if($event->participants()->where('users.id', 1)->exists())   {{-- TODO: implement logined user instead of temporary test value --}}
+                <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && !$event->participants()->where('users.id', $user->id)->exists() ? 'disabled' : '' }} >
+                    @if($user == null)
+                        Veuillez-vous connecter
+                    @elseif($event->participants()->where('users.id', $user->id)->exists())
                         Ce désinscrire.
                     @elseif($event->participants()->count() >= $event->max_participants)
                         Complet !
                     @else
                         Ça me tente ! <span aria-hidden="true">↗</span>
                     @endif
-                </button>  {{-- TODO: text change if logined user is already regitered to this event --}}
+                </button>
                 <p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
 
                 <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>L’organisateur</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
@@ -208,7 +208,7 @@
         <form 
             id="event-registration" 
             method="POST" 
-            action="{{ route('events.register', $event->id) }}" {{-- TODO PHP: --}}
+            action="{{ route('events.register', $event->id) }}"
         >
         @csrf
         </form>

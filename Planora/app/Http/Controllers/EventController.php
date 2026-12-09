@@ -22,12 +22,14 @@ class EventController extends Controller
      */
     public function show(Event $event) {
         $event->load(['location', 'organizer', 'tags']);
-
+        $user = Auth::user();
+        
         return view('events.form', [
             'mode' => 'view',
             'event' => $event,
             'locations' => Location::orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
+            'user' => $user,
         ]);
     }
 
@@ -152,7 +154,7 @@ class EventController extends Controller
 
     public function edit(Event $event) {
         $event->load(['location', 'organizer', 'tags']);
-
+        
         return view('events.form', [
             'mode' => 'edit',
             'event' => $event,
@@ -241,15 +243,16 @@ class EventController extends Controller
         
     }
 
-    // public function register(Event $event, string $idUser)
     public function register(Event $event)
     {
-        // TODO: to change when login works
-        $user = User::where('email', 'Alexis.Flury@he-arc.ch')->first();
+        if(Auth::user() === null){
+            return redirect()->route('users.set');
+        }
+
+        $user = User::where('id', Auth::user()->id)->first();
         abort_if($user === null, 503, 'Demo user not found');
 
         // Check if participant already registered for this event
-        //if ($event->participants()->where('users.id', $idUser)->exists()) {
         if ($event->participants()->where('users.id', $user->id)->exists()) {
             // delete the registration to the event
             $event->participants()->detach($user->id);
