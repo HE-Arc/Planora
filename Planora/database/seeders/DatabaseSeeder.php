@@ -33,9 +33,7 @@ class DatabaseSeeder extends Seeder
 
         // to check password : password_verify($password, $user->password)
         $users = [
-            ['email' => 'alexis.flury@he-arc.ch', 'password' => password_hash('pass', PASSWORD_DEFAULT), 'role_id' => 1],
-            ['email' => 'johan.darioly@he-arc.ch', 'password' => password_hash('pass', PASSWORD_DEFAULT), 'role_id' => 1],
-            ['email' => 'sacha.gruring@he-arc.ch', 'password' => password_hash('pass', PASSWORD_DEFAULT), 'role_id' => 1],
+            ['email' => 'admin@email.com', 'password' => password_hash('pass', PASSWORD_DEFAULT), 'role_id' => 1],
         ];
 
         $tags = [
