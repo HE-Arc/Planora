@@ -1,38 +1,99 @@
 @extends('layouts.planora')
 
-@section('title', 'Explorer les évènements — Planora')
-
-@section('account')
-    {{-- TODO PHP: display the signed-in account or connect the login link. --}}
-    <button type="button" class="avatar" aria-label="Mon compte (bientôt disponible)" disabled>P</button>
-@endsection
+@section('title', 'Explorer les événements — Planora')
 
 @section('content')
 <div class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
         <div>
-            <p class="eyebrow">LE MONDE, À PLUSIEURS</p>
+            <p class="eyebrow">DES RENCONTRES PRÈS DE CHEZ VOUS</p>
             <h1 id="home-title">Votre prochaine histoire<br>commence <em>ici.</em></h1>
-            <p class="home-intro">Un coin du monde. Des personnes qui vous ressemblent.<br>Et cette petite envie de prendre le large.</p>
+            <p class="home-intro">Des activités près de chez vous. Des personnes à rencontrer.<br>Et de bons moments à partager.</p>
         </div>
         <div class="home-stamp" aria-hidden="true"><span>ORGANISONS </span><strong>↗</strong><span>ENSEMBLE</span></div>
     </section>
 
-    <div class="home-searchbar" role="search" aria-label="Trouver un évènement">
-        <label class="home-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="home-sr-only">Rechercher un évènement</span><input id="home-search" type="search" placeholder="Un pays, une envie, une escapade…" autocomplete="off"></label>
-        <label class="home-filter"><span>Votre ambiance</span><select id="home-filter"><option value="">Toutes les envies</option><option>Nature</option><option>Culture</option><option>Aventure</option><option>Détente</option></select></label>
+    @if ($errors->any())
+        <div class="home-search-errors" role="alert" data-home-validation-errors>
+            @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+        </div>
+    @endif
+    <form class="home-searchbar" method="GET" action="{{ route('events.index') }}" role="search" aria-label="Trouver un événement">
+        <label class="home-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="home-sr-only">Rechercher un événement</span><input id="home-search" name="q" type="search" maxlength="200" placeholder="Un événement, un lieu, un tag…" value="{{ $search }}" autocomplete="off"></label>
+        <details class="home-tag-picker" data-home-tag-picker>
+            <summary class="home-tag-toggle">
+                <span>Filtrer par tags</span>
+                <span class="home-tag-badge" data-home-tag-count @if($selectedTags->isEmpty()) hidden @endif>{{ $selectedTags->count() }}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="home-tag-panel">
+                <div class="home-tag-heading"><strong>Quels tags vous intéressent ?</strong><button type="button" class="home-tag-close" data-home-tag-close aria-label="Fermer le filtre de tags" hidden>×</button></div>
+                <p class="home-tag-hint">Cochez un ou plusieurs tags pour affiner les résultats.</p>
+                <fieldset class="home-tag-match">
+                    <legend>Afficher les événements avec</legend>
+                    <label><input type="radio" name="tag_match" value="all" @checked($tagMatch === 'all')><span>Tous les tags</span></label>
+                    <label><input type="radio" name="tag_match" value="any" @checked($tagMatch === 'any')><span>Au moins un tag</span></label>
+                </fieldset>
+                <div class="home-tag-search" data-home-tag-search-field hidden>
+                    <label for="home-tag-search">Rechercher un tag</label>
+                    <input class="form-input" id="home-tag-search" type="search" placeholder="Tapez le nom d’un tag…" autocomplete="off" aria-controls="home-tag-options">
+                </div>
+                <div class="home-tag-selection" data-home-tag-selection hidden>
+                    <span class="home-tag-hint">Votre sélection</span>
+                    <div class="home-tag-chips" data-home-tag-chips></div>
+                </div>
+                <p class="home-tag-hint" data-home-tag-status role="status">{{ $tags->count() }} {{ $tags->count() === 1 ? 'tag disponible' : 'tags disponibles' }}</p>
+                <div class="home-tag-options" id="home-tag-options" role="group" aria-label="Tags disponibles">
+                    @forelse ($tags as $tag)
+                        <label class="home-tag-option" data-home-tag-option>
+                            <input type="checkbox" name="tags[]" value="{{ $tag->id }}" @checked($selectedTags->contains('id', $tag->id))>
+                            <span data-home-tag-name>{{ $tag->name }}</span>
+                        </label>
+                    @empty
+                        <p class="home-tag-hint">Aucun tag disponible pour le moment.</p>
+                    @endforelse
+                    <p class="home-tag-hint" data-home-tag-empty hidden>Aucun tag trouvé. Essayez un autre mot.</p>
+                </div>
+                <div class="home-tag-actions">
+                    <button type="button" class="home-tag-clear" data-home-tag-clear hidden>Tout désélectionner</button>
+                    <button class="button button-primary" type="submit" data-home-submit>Appliquer</button>
+                    <button class="button button-secondary" type="button" data-home-tag-done hidden>Fermer</button>
+                </div>
+            </div>
+        </details>
+        <button class="button button-primary" type="submit" data-home-submit>Rechercher</button>
+    </form>
+    <p class="home-sr-only" data-home-search-status role="status"></p>
+    <div class="home-search-errors" data-home-search-error hidden>
+        <p data-home-search-error-message></p>
+        <button class="button button-secondary" type="button" data-home-search-retry>Réessayer</button>
+    </div>
+    <div data-home-active-filters>
+    @if ($search !== '' || $selectedTags->isNotEmpty())
+        <div class="home-active-filters" role="group" aria-label="Filtres appliqués">
+            @if ($search !== '')<span>Recherche : « {{ $search }} »</span>@endif
+            @if ($selectedTags->isNotEmpty())
+                <span>{{ $tagMatch === 'all' ? 'Tous ces tags' : 'Au moins un de ces tags' }} :</span>
+                @foreach ($selectedTags as $tag)
+                    <a class="home-tag-chip" data-home-remove-tag="{{ $tag->id }}" href="{{ route('events.index', ['q' => $search, 'tag_match' => $tagMatch, 'tags' => $selectedTags->where('id', '!=', $tag->id)->pluck('id')->values()->all()]) }}" aria-label="Retirer le filtre {{ $tag->name }}">{{ $tag->name }} <span aria-hidden="true">×</span></a>
+                @endforeach
+            @endif
+            <a class="button button-secondary" href="{{ route('events.index') }}" data-home-reset>Réinitialiser</a>
+        </div>
+    @endif
     </div>
 
-    <section aria-labelledby="home-trips-title">
-        <div class="home-section-heading"><h2 id="home-trips-title">Des évènements qui donnent envie</h2><span id="home-count" aria-live="polite"></span></div>
+    <section aria-labelledby="home-trips-title" data-home-results>
+        <div class="home-section-heading"><h2 id="home-trips-title">Des événements qui donnent envie</h2><span id="home-count">{{ $events->count() }} {{ $events->count() === 1 ? 'événement à découvrir' : 'événements à découvrir' }}</span></div>
 
         <div class="home-grid">
             @foreach($events as $event)
-            <article class="home-card" data-home-card data-tag="{{ $event['tag'] ?? '' }}">
+            @php($coverUrl = $event->coverImageUrl())
+            <article class="home-card" data-home-card>
                 <div class="home-card-image">
                     
-                    @if(!empty($event['image_url']))
-                        <img src="{{ $event->image_url }}" alt="{{ $event->title ?? 'Lieu de l\'évènement' }}" loading="lazy" width="600" height="460">
+                    @if($coverUrl)
+                        <img src="{{ $coverUrl }}" alt="{{ $event->title ?? 'Lieu de l’événement' }}" loading="lazy" width="600" height="460">
                     @else
                         {{-- Decorative fallback illustration; replace with the event photo. --}}
                         <svg viewBox="0 0 300 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -51,67 +112,44 @@
                             @endswitch
                         </svg>
                     @endif
-                    {{-- <span class="home-tag">{{ $event['tag'] ?? 'À découvrir' }}</span> --}}
-                    {{-- <span class="home-country">{{ $event['country'] ?? 'Destination à venir' }}</span> --}}
                 </div>
                 <div class="home-card-body">
-                    <p class="home-meta">{{ $event['dates'] ?? 'Dates à venir' }} <span>· {{ $event['location_id'] ?? 'Places à confirmer' }}</span></p>
-                    <h3>{{ $event['title'] ?? 'Un nouvel évènement' }}</h3>
-                    <p class="home-description">{{ $event['description'] ?? 'Les détails de cet évènement arrivent bientôt.' }}</p>
-                    <div class="home-card-bottom"><span>@if(isset($event['price']))<strong>{{ $event['price'] }} €</strong> / pers.@else<strong>Budget à venir</strong>@endif</span>
-                        {{-- TODO PHP: provide a the route for the event details page. --}}
+                    <p class="home-meta">{{ $event->starts_at ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'Date à préciser' }} <span>· {{ $event->location?->name ?? 'Lieu à préciser' }}</span></p>
+                    <h3>{{ $event->title ?? 'Un nouvel événement' }}</h3>
+                    @if ($event->tags->isNotEmpty())
+                        <ul class="home-card-tags" aria-label="Tags de l’événement">
+                            @foreach ($event->tags as $tag)<li>{{ $tag->name }}</li>@endforeach
+                        </ul>
+                    @endif
+                    <p class="home-description">{{ $event->description ?? 'Les détails de cet événement arrivent bientôt.' }}</p>
+                    <div class="home-card-bottom">
+                        <span>
+                            @if(isset($event->price))
+                                <strong>{{ $event->price }} €</strong> / personne
+                            @else
+                                <strong>Tarif à préciser</strong>
+                            @endif
+                        </span>
                           <a class="btn btn-info" href="{{ route('events.show',$event->id) }}">Afficher</a>
                     </div>
                 </div>
             </article>
             @endforeach
         </div>
-        <div id="home-empty" class="home-empty" @if(count($events) > 0) hidden @endif><h3>Aucune activité à l’horizon… pour l’instant.</h3><p>Essayez une autre recherche, ou revenez découvrir les prochains évènements.</p></div>
+        <div id="home-empty" class="home-empty" @if($events->isNotEmpty()) hidden @endif><h3>{{ $search !== '' || $selectedTags->isNotEmpty() ? 'Aucun événement ne correspond à votre recherche.' : 'Aucun événement pour le moment.' }}</h3><p>{{ $search !== '' || $selectedTags->isNotEmpty() ? 'Essayez un autre mot-clé, retirez un tag ou réinitialisez les filtres.' : 'Proposez une activité ou revenez découvrir les prochains événements.' }}</p></div>
     </section>
 
-    <aside class="home-create"><div><p class="eyebrow">ET SI ON SUIVAIT VOTRE ENVIE ?</p><h2>Le prochaine évènement, c’est peut-être le vôtre.</h2><p>Un évènement en tête ? Faites-en une aventure à partager.</p></div>
+    <aside class="home-create"><div><p class="eyebrow">ET SI ON SUIVAIT VOTRE ENVIE ?</p><h2>Le prochain événement, c’est peut-être le vôtre.</h2><p>Une soirée jeux, un atelier, une rencontre ? Proposez votre idée.</p></div>
         {{-- TODO PHP: add user rights. --}}
-        <a class="button button-primary" href="{{ route('events.create') }}">Proposer un événnement <span aria-hidden="true">＋</span></a>
+        <a class="button button-primary" href="{{ route('events.create') }}">Proposer un événement <span aria-hidden="true">＋</span></a>
     </aside>
 </div>
 @endsection
 
 @push('styles')
-<style>
-/* Home page styles, scoped to this view only. */
-.home-page [hidden]{display:none!important}.home-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.home-hero{display:flex;justify-content:space-between;align-items:center;gap:30px;margin-bottom:38px}.home-hero .eyebrow{margin:0 0 18px}.home-hero h1{margin:0;font-size:clamp(36px,4.4vw,60px);font-weight:500;line-height:1.12;letter-spacing:-2px}.home-hero em{font-family:Georgia,serif;font-weight:400;color:var(--p-accent)}.home-intro{margin:20px 0 0;font-size:15px;color:var(--p-muted)}.home-stamp{flex-shrink:0;width:148px;height:148px;border:1px solid var(--p-line);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--p-warm);transform:rotate(12deg);margin-right:25px}.home-stamp span{font-size:8px;letter-spacing:2px}.home-stamp strong{font-size:65px;line-height:1.25;font-weight:400}
-.home-searchbar{display:flex;gap:16px;margin-bottom:38px}.home-search,.home-filter{display:flex;align-items:center;gap:14px;padding:16px 20px;background:var(--p-surface);border:1px solid var(--p-line);border-radius:14px}.home-search{flex:1}.home-search svg{width:22px;height:22px;flex-shrink:0;color:var(--p-muted)}.home-search input{width:100%;min-width:0;background:transparent;border:0;color:var(--p-ink);font-size:14px}.home-search input::placeholder{color:var(--p-muted)}.home-filter{min-width:270px;justify-content:space-between}.home-filter>span{font-size:11px;color:var(--p-muted)}.home-filter select{background:var(--p-surface);color:var(--p-ink);border:0;font-size:12px;cursor:pointer}
-.home-section-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px}.home-section-heading h2,.home-create h2{margin:0;font-size:22px;font-weight:500;letter-spacing:-.6px}.home-section-heading>span{font-size:12px;color:var(--p-muted)}.home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.home-card{min-width:0;background:var(--p-surface);border:1px solid var(--p-line);border-radius:19px;overflow:hidden;transition:transform .2s,box-shadow .2s}.home-card:hover{transform:translateY(-4px);box-shadow:0 12px 28px #0000000a}.home-card-image{position:relative;margin:8px;border-radius:12px;overflow:hidden;aspect-ratio:1.25;background:var(--p-soft)}.home-card-image::after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,#172f3660);pointer-events:none}.home-card-image>svg,.home-card-image>img{width:100%;height:100%;display:block;object-fit:cover}.home-tag{position:absolute;left:13px;top:13px;font-size:10px;border-radius:20px;padding:4px 10px;background:#fffefaef;color:#344c3e}.home-country{position:absolute;bottom:16px;left:17px;z-index:1;color:#fffefa;font-family:Georgia,serif;font-size:27px;letter-spacing:-.5px}.home-card-body{padding:12px 19px 18px}.home-meta{font-size:10px;color:var(--p-muted);margin:0 0 10px}.home-meta span{white-space:nowrap}.home-card h3{margin:0;font-size:18px;font-weight:600;line-height:1.35;letter-spacing:-.4px}.home-description{font-size:12px;line-height:1.7;color:var(--p-muted);margin:10px 0 0;min-height:62px}.home-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--p-line);padding-top:16px;margin-top:18px}.home-card-bottom>span{font-size:10px;color:var(--p-muted)}.home-card-bottom strong{font-size:19px;color:var(--p-ink);font-weight:600}.home-card-link{width:33px;height:33px;display:grid;place-items:center;background:var(--p-soft);border-radius:50%;font-size:21px;flex-shrink:0}.home-card-link[href]:hover{background:var(--p-accent);color:var(--p-on-accent)}.home-create{display:flex;justify-content:space-between;align-items:center;gap:26px;background:var(--p-soft);border-radius:18px;padding:30px 34px;margin-top:42px}.home-create .eyebrow{margin:0 0 8px}.home-create>div>p:last-child{font-size:12px;color:var(--p-muted);margin:9px 0 0}.home-create .button{flex-shrink:0}.home-create button:disabled{opacity:.7;cursor:not-allowed}.home-empty{text-align:center;padding:45px 20px;border:1px dashed var(--p-line);border-radius:16px;color:var(--p-muted)}.home-empty h3{font-size:18px;color:var(--p-ink);margin:0 0 10px}.home-empty p{font-size:13px;margin:0}
-@media(max-width:1050px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-card-image{aspect-ratio:1.6}.home-description{min-height:42px}.home-stamp{width:125px;height:125px;margin-right:0}.home-stamp span{font-size:7px}.home-create{align-items:flex-start}.home-filter{min-width:245px}}
-@media(max-width:700px){.home-hero h1{font-size:38px;letter-spacing:-1.5px}.home-stamp{display:none}.home-intro{font-size:13px}.home-searchbar{flex-direction:column;gap:10px;margin-bottom:28px}.home-filter{min-width:0}.home-section-heading{align-items:flex-start}.home-section-heading h2{font-size:19px;max-width:240px}.home-section-heading>span{font-size:10px;white-space:nowrap}.home-grid{gap:12px}.home-card-image{aspect-ratio:1.05}.home-card-body{padding:10px 13px 14px}.home-card h3{font-size:16px}.home-meta span{display:block}.home-description{font-size:11px;min-height:76px}.home-card-bottom strong{font-size:17px}.home-country{font-size:23px;left:13px}.home-tag{left:10px;top:10px}.home-create{flex-direction:column;padding:25px}.home-create h2{font-size:21px}}
-@media(max-width:400px){.home-grid{grid-template-columns:1fr}.home-card-image{aspect-ratio:1.5}.home-description{min-height:0}.home-meta span{display:inline}.home-section-heading{flex-direction:column;gap:8px}}
-@media(prefers-reduced-motion:reduce){.home-card{transition:none}}
-</style>
+    @vite('resources/css/home.css')
 @endpush
 
 @push('scripts')
-<script>
-// Filter demo cards without requests or authentication logic.
-(() => {
-    const search = document.getElementById('home-search');
-    const filter = document.getElementById('home-filter');
-    const cards = [...document.querySelectorAll('[data-home-card]')];
-    const normalize = value => value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    function update() {
-        const query = normalize(search.value.trim());
-        let count = 0;
-        cards.forEach(card => {
-            const visible = normalize(card.textContent).includes(query) && (!filter.value || card.dataset.tag === filter.value);
-            card.hidden = !visible;
-            if (visible) count++;
-        });
-        document.getElementById('home-count').textContent = `${count} ${count === 1 ? 'évènement à explorer' : 'évènement à explorer'}`;
-        document.getElementById('home-empty').hidden = count !== 0;
-    }
-    search.addEventListener('input', update);
-    filter.addEventListener('change', update);
-    update();
-})();
-</script>
+    @vite('resources/js/home.js')
 @endpush

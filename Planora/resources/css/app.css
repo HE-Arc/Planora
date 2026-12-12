@@ -62,6 +62,9 @@
 .header-actions { margin-left:auto; display:flex; gap:22px; align-items:center; }
 .theme-toggle { border:0; cursor:pointer; background:transparent; color:var(--p-ink); display:flex; align-items:center; gap:8px; font-size:14px; }
 .avatar { width:39px; height:39px; display:grid; place-items:center; background:var(--p-soft); border:1px solid var(--p-line); border-radius:50%; font-weight:600; }
+a.avatar {
+    cursor: pointer;
+}
 .page-shell { max-width:1320px; padding:58px 48px 72px; margin-inline:auto; }
 .site-footer { width:100%; max-width:1320px; margin-inline:auto; border-top:1px solid var(--p-line); padding:25px 48px; display:flex; justify-content:space-between; gap:20px; color:var(--p-muted); font-size:11px; }
 /* Primitives communes, sans mise en page propre a une vue. */
@@ -83,4 +86,10 @@
     .site-footer { padding:22px 20px; }
     .site-footer span:last-child { max-width:160px; text-align:right; }
     .surface { padding:22px; }
+}
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
 }

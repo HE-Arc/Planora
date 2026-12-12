@@ -1,0 +1,311 @@
+/* ========================================
+   TABLEAU DES ÉVÉNEMENTS
+   ======================================== */
+
+/* ========================================
+   TITRE
+   ======================================== */
+
+h2 {
+    width: 80%;
+    margin: 60px auto 28px;
+    color: #171a21;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+
+/* ========================================
+   TABLEAU
+   ======================================== */
+
+table {
+    width: 80%;
+    margin: 0 auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e2e4e8;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ========================================
+   EN-TÊTE
+   ======================================== */
+
+thead {
+    background: #f5f6f8;
+}
+
+th {
+    padding: 18px 24px;
+    color: #6b7280;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Centrer les colonnes d'actions */
+
+th:nth-child(2),
+th:nth-child(3) {
+    text-align: center;
+}
+
+
+/* ========================================
+   CELLULES
+   ======================================== */
+
+td {
+    padding: 20px 24px;
+    color: #171a21;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #eeeeee;
+}
+
+
+/* Nom */
+td:first-child {
+    font-weight: 600;
+}
+
+
+/* Colonnes actions */
+
+td:nth-child(2),
+td:nth-child(3) {
+    text-align: center;
+}
+
+
+/* Dernière ligne */
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+
+/* ========================================
+   HOVER
+   ======================================== */
+tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+tbody tr:hover {
+    background: #f8f9fb;
+}
+
+
+/* ========================================
+   FORMULAIRE
+   ======================================== */
+form {
+    margin: 0;
+}
+
+
+/* ========================================
+   BOUTON SUPPRIMER
+   ======================================== */
+button {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #ef4444;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(239, 68, 68, 0.18);
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease,
+        box-shadow 0.2s ease;
+}
+
+button:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.25);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+
+/* ========================================
+   LIEN MODIFIER
+   ======================================== */
+
+a {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.18);
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease,
+        box-shadow 0.2s ease;
+}
+
+a:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+a:active {
+    transform: translateY(0);
+}
+
+
+/* ========================================
+   MODE SOMBRE
+   ======================================== */
+
+html[data-theme="dark"] h2 {
+    color: #f1f3f5;
+}
+
+html[data-theme="dark"] table {
+    background: #20232d;
+    border-color: #303441;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="dark"] thead {
+    background: #292d38;
+}
+
+html[data-theme="dark"] th {
+    color: #aeb4c0;
+    border-color: #353945;
+}
+
+html[data-theme="dark"] td {
+    color: #f1f3f5;
+    border-color: #303441;
+}
+
+html[data-theme="dark"] tbody tr:hover {
+    background: #282c36;
+}
+
+
+/* Bouton supprimer - sombre */
+
+html[data-theme="dark"] button {
+    background: #dc2626;
+    box-shadow:
+        0 5px 15px rgba(220, 38, 38, 0.15);
+}
+
+html[data-theme="dark"] button:hover {
+    background: #b91c1c;
+    box-shadow:
+        0 8px 20px rgba(220, 38, 38, 0.25);
+}
+
+
+/* Bouton modifier - sombre */
+
+html[data-theme="dark"] a {
+    background: #2563eb;
+    box-shadow:
+        0 5px 15px rgba(37, 99, 235, 0.15);
+}
+
+html[data-theme="dark"] a:hover {
+    background: #1d4ed8;
+    box-shadow:
+        0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+
+/* ========================================
+   MODE CLAIR
+   ======================================== */
+
+html[data-theme="light"] h2 {
+    color: #171a21;
+}
+
+html[data-theme="light"] table {
+    background: #ffffff;
+    border-color: #e2e4e8;
+}
+
+html[data-theme="light"] thead {
+    background: #f5f6f8;
+}
+
+html[data-theme="light"] th {
+    color: #6b7280;
+    border-color: #e5e7eb;
+}
+
+html[data-theme="light"] td {
+    color: #171a21;
+    border-color: #eeeeee;
+}
+
+html[data-theme="light"] tbody tr:hover {
+    background: #f8f9fb;
+}
+
+
+/* ========================================
+   MOBILE
+   ======================================== */
+
+@media (max-width: 700px) {
+    h2 {
+        width: 94%;
+        margin-top: 40px;
+        font-size: 2rem;
+    }
+
+    table {
+        width: 94%;
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    th,
+    td {
+        padding: 15px 18px;
+    }
+
+    th {
+        font-size: 0.7rem;
+    }
+
+    td {
+        font-size: 0.9rem;
+    }
+
+    button,
+    a {
+        padding: 9px 13px;
+        font-size: 0.8rem;
+    }
+}
