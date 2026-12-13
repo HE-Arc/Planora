@@ -140,7 +140,6 @@
     </section>
 
     <aside class="home-create"><div><p class="eyebrow">ET SI ON SUIVAIT VOTRE ENVIE ?</p><h2>Le prochain événement, c’est peut-être le vôtre.</h2><p>Une soirée jeux, un atelier, une rencontre ? Proposez votre idée.</p></div>
-        {{-- TODO PHP: add user rights. --}}
         <a class="button button-primary" href="{{ route('events.create') }}">Proposer un événement <span aria-hidden="true">＋</span></a>
     </aside>
 </div>

@@ -25,7 +25,6 @@
 @endphp
 <div class="trip-page" data-trip-page data-mode="{{ $mode }}" data-photo-urls="{{ json_encode($photoUrls) }}">
     <div class="trip-topline">
-        {{-- TODO PHP: provide $backUrl once the home/listing page is implemented. --}}
         @if(!empty($backUrl))<a class="trip-back" href="{{ $backUrl }}">← Tous les événements</a>@else<span class="trip-back">DES MOMENTS À PARTAGER</span>@endif
     </div>
     <header class="trip-heading">
@@ -197,7 +196,6 @@
             <section class="surface trip-booking" data-read aria-label="Informations et inscription">
                 <p class="eyebrow">ENVIE DE PARTICIPER ?</p><p class="trip-price"><span data-display="price">{{ $event->price ?? '—' }}</span> € <small>/ personne</small></p><p class="trip-hint">Tarif par personne</p>
                 <dl class="trip-booking-facts"><div><dt>Début</dt><dd data-display="starts_at">{{ !empty($event->starts_at) ? \Carbon\Carbon::parse($event->starts_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Fin</dt><dd data-display="ends_at">{{ !empty($event->ends_at) ? \Carbon\Carbon::parse($event->ends_at)->format('d/m/Y H:i') : 'À préciser' }}</dd></div><div><dt>Disponibilités</dt><dd>À confirmer</dd></div></dl>
-                {{-- TODO PHP: connect registration and check availability and permissions on the server. --}}
                 <button class="button button-primary trip-full" type="submit" data-register form="event-registration" {{ $event->participants()->count() >= $event->max_participants && $user!=null && !$event->participants()->where('users.id', $user->id)->exists() ? 'disabled' : '' }} >
                     @if($user == null)
                         Veuillez-vous connecter
@@ -212,7 +210,6 @@
                 <p class="trip-hint trip-center">Un premier échange, puis on prépare le départ ensemble.</p>
 
                 <div class="trip-organizer"><span class="avatar" aria-hidden="true">{{ mb_substr($event->organizer?->email ?? 'P', 0, 1) }}</span><div><small>L’organisateur</small><strong>{{ $event->organizer?->email ?? 'Organisateur à préciser' }}</strong></div></div><p class="trip-contact">Contact : <span data-display="contact">{{ $event->contact_email ?? $event->organizer?->email ?? 'Contact à préciser' }}</span></p>
-                {{-- TODO PHP: provide $createTripUrl once events.create renders the creation form. --}}
                 @if(!empty($createTripUrl))<a href="{{ $createTripUrl }}" class="button button-secondary trip-full">＋ Proposer mon événement</a>@endif
             </section>
             <section class="surface trip-practical" data-write aria-labelledby="trip-practical-heading">

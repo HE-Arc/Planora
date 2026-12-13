@@ -8,6 +8,7 @@ erDiagram
         varchar email UK
         varchar password
         bigint role_id FK
+        varchar profile_photo_path
     }
 
     ROLES {
@@ -28,6 +29,15 @@ erDiagram
         datetime starts_at
         datetime ends_at
         varchar image_url
+        varchar contact_email
+    }
+
+    EVENT_IMAGES {
+        bigint id PK
+        bigint event_id FK
+        varchar path
+        datetime created_at
+        datetime updated_at
     }
 
     REGISTRATIONS {
@@ -65,4 +75,6 @@ erDiagram
     TAGS ||--o{ EVENT_TAG : "utilisé par"
 
     LOCATIONS ||--o{ EVENTS : "localise"
+
+    EVENTS ||--o{ EVENT_IMAGES : "possède"
 ```
